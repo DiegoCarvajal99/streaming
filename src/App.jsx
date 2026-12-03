@@ -1,5 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Link, Navigate } from 'react-router-dom';
-import { LayoutDashboard, Tv, Receipt, Menu, X, Users as UsersIcon, LogOut, ShieldCheck, User } from 'lucide-react';
+import { LayoutDashboard, Tv, Receipt, Menu, X, Users as UsersIcon, LogOut, ShieldCheck, User, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -10,6 +10,7 @@ import Sales from './pages/Sales';
 import Distributors from './pages/Distributors';
 import Users from './pages/Users';
 import Clients from './pages/Clients';
+import Contests from './pages/Contests';
 import Login from './pages/Login';
 
 function AppContent() {
@@ -96,6 +97,10 @@ function AppContent() {
               <User size={20} className="text-slate-500 group-hover:text-emerald-400" />
               <span className="text-[11px] font-black uppercase tracking-widest text-slate-400 group-hover:text-white">Clientes</span>
             </Link>
+            <Link to="/contests" onClick={() => setSidebarOpen(false)} className="flex items-center space-x-3 p-4 rounded-2xl hover:bg-slate-800 transition duration-200 group">
+              <Trophy size={20} className="text-slate-500 group-hover:text-amber-400" />
+              <span className="text-[11px] font-black uppercase tracking-widest text-slate-400 group-hover:text-white">Concursos</span>
+            </Link>
             <Link to="/users" onClick={() => setSidebarOpen(false)} className="flex items-center space-x-3 p-4 rounded-2xl hover:bg-slate-800 transition duration-200 group border-t border-slate-800 pt-6 mt-6">
               <UsersIcon size={20} className="text-slate-500 group-hover:text-indigo-400" />
               <span className="text-[11px] font-black uppercase tracking-widest text-slate-400 group-hover:text-white">Usuarios</span>
@@ -137,6 +142,7 @@ function AppContent() {
             <Route path="/sales" element={<ProtectedRoute><Sales /></ProtectedRoute>} />
             <Route path="/distributors" element={<ProtectedRoute><Distributors /></ProtectedRoute>} />
             <Route path="/clients" element={<ProtectedRoute><Clients /></ProtectedRoute>} />
+            <Route path="/contests" element={<ProtectedRoute><Contests /></ProtectedRoute>} />
             <Route path="/users" element={<ProtectedRoute><Users /></ProtectedRoute>} />
             <Route path="/login" element={<Login />} />
           </Routes>

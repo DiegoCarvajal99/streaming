@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import html2canvas from 'html2canvas';
 import { X, Download, ImageIcon, ShieldCheck, Zap, Lock, Calendar } from 'lucide-react';
 import dayjs from 'dayjs';
+import { isAvailableForSegment, getSalePrice } from '../utils/platformUtils';
 import 'dayjs/locale/es';
 
 dayjs.locale('es');
@@ -12,9 +13,7 @@ export default function PriceImageGenerator({ isOpen, onClose, platforms }) {
   const catalogRef = useRef(null);
   const [previewScale, setPreviewScale] = useState(0.7);
 
-  const filteredPlatforms = platforms.filter(p => 
-    p.activa !== false && (selectedType === 'Final' ? p.tipo === 'Final' : p.tipo === 'Distribuidor')
-  );
+  const filteredPlatforms = platforms.filter(p => isAvailableForSegment(p, selectedType));
 
   useEffect(() => {
     if (isOpen) {
@@ -215,7 +214,7 @@ export default function PriceImageGenerator({ isOpen, onClose, platforms }) {
                       </div>
                     </div>
                     <div className="pl-4 border-l border-white/5 shrink-0">
-                      <span className="text-2xl font-black text-emerald-400 tracking-tighter leading-none">${formatPrice(p.precioVenta)}</span>
+                      <span className="text-2xl font-black text-emerald-400 tracking-tighter leading-none">${formatPrice(getSalePrice(p, selectedType))}</span>
                     </div>
                   </div>
                 ))}

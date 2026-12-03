@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import dayjs from 'dayjs';
 import 'dayjs/locale/es';
+import { normalizePlatforms, findPlatform, isAvailableForSegment, getSalePrice, formatMoney } from '../utils/platformUtils';
 
 dayjs.locale('es');
 
@@ -179,13 +180,9 @@ export default function Sales() {
     const parsePrice = (v) => Number(String(v).replace(/\./g, '')) || 0;
     let sumCompra = 0, sumVenta = 0, count = 0;
     editFormData.items.forEach(item => {
-      const p = platforms.find(pl => pl.id === item.plataformaId);
+      const p = findPlatform(platforms, item.plataformaId);
       if (p) {
-        let vta = parsePrice(p.precioVenta);
-        if (editFormData.tipoCliente === 'Final' && editFormData.hacerDescuento) {
-          const dp = platforms.find(pl => pl.tipo === 'Distribuidor' && pl.nombre.toLowerCase() === p.nombre.toLowerCase() && pl.activa);
-          if (dp) vta = parsePrice(dp.precioVenta);
-        }
+        const vta = getSalePrice(p, editFormData.tipoCliente, editFormData.hacerDescuento);
         sumCompra += parsePrice(p.precioCompra);
         sumVenta += vta;
         count++;
@@ -216,15 +213,9 @@ export default function Sales() {
     let count = 0;
 
     formData.items.forEach(item => {
-      const p = platforms.find(pl => pl.id === item.plataformaId);
+      const p = findPlatform(platforms, item.plataformaId);
       if (p) {
-        let currentPrecioVenta = parsePrice(p.precioVenta);
-        if (formData.tipoCliente === 'Final' && formData.hacerDescuento) {
-           const distPlatform = platforms.find(pl => pl.tipo === 'Distribuidor' && pl.nombre.toLowerCase() === p.nombre.toLowerCase() && pl.activa);
-           if (distPlatform) {
-              currentPrecioVenta = parsePrice(distPlatform.precioVenta);
-           }
-        }
+        const currentPrecioVenta = getSalePrice(p, formData.tipoCliente, formData.hacerDescuento);
         sumCompra += parsePrice(p.precioCompra);
         sumVenta += currentPrecioVenta;
         count++;
@@ -296,7 +287,7 @@ export default function Sales() {
       });
       
       setSales(salesData);
-      setPlatforms(pSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      setPlatforms(normalizePlatforms(pSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }))));
       
       const dSnap = await getDocs(collection(db, 'distribuidores'));
       setDistribuidores(dSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })).filter(d => d.activo));
@@ -372,7 +363,7 @@ export default function Sales() {
       hacerDescuento: false,
       items: selected.map((s, i) => ({
         id: Date.now() + i,
-        plataformaId: s.plataformaId,
+        plataformaId: findPlatform(platforms, s.plataformaId)?.id || s.plataformaId,
         perfil: s.perfil,
         prevId: s.id,
         oldExpiry: s.fechaVencimiento
@@ -390,7 +381,7 @@ export default function Sales() {
       : [sale];
     const items = siblings.map((s, i) => ({
       id: Date.now() + i,
-      plataformaId: s.plataformaId,
+      plataformaId: findPlatform(platforms, s.plataformaId)?.id || s.plataformaId,
       perfil: s.perfil,
       originalId: s.id
     }));
@@ -447,11 +438,11 @@ export default function Sales() {
       const discountPerItem = count > 0 ? (discount / count) : 0;
 
       const savePromises = formData.items.map(async (item) => {
-        const platform = platforms.find(p => p.id === item.plataformaId);
+        const platform = findPlatform(platforms, item.plataformaId);
         if (!platform) return;
 
         const parsePrice = (val) => Number(String(val).replace(/\./g, '')) || 0;
-        let vtaBase = parsePrice(platform.precioVenta);
+        let vtaBase = getSalePrice(platform, formData.tipoCliente);
         const cpraBase = parsePrice(platform.precioCompra);
 
         // Calcular ganancia neta para este item prorrateando el descuento
@@ -462,10 +453,7 @@ export default function Sales() {
 
         if (formData.tipoCliente === 'Final') {
           if (formData.hacerDescuento) {
-            const distPlatform = platforms.find(pl => pl.tipo === 'Distribuidor' && pl.nombre.toLowerCase() === platform.nombre.toLowerCase() && pl.activa);
-            if (distPlatform) {
-              vtaBase = Number(String(distPlatform.precioVenta).replace(/\./g, '')) || 0;
-            }
+            vtaBase = getSalePrice(platform, 'Final', true);
             vtaFinal = vtaBase - discountPerItem;
             const { sumCompra } = calculateTotals();
             if (sumCompra >= 10000) cpraFinal = cpraBase - discountPerItem;
@@ -559,17 +547,16 @@ export default function Sales() {
       }
 
       const savePromises = editFormData.items.map(async (item) => {
-        const platform = platforms.find(p => p.id === item.plataformaId);
+        const platform = findPlatform(platforms, item.plataformaId);
         if (!platform) return;
 
-        let vtaBase = parsePrice(platform.precioVenta);
+        let vtaBase = getSalePrice(platform, editFormData.tipoCliente);
         const cpraBase = parsePrice(platform.precioCompra);
         let vtaFinal = vtaBase, cpraFinal = cpraBase;
 
         if (editFormData.tipoCliente === 'Final') {
           if (editFormData.hacerDescuento) {
-            const dp = platforms.find(pl => pl.tipo === 'Distribuidor' && pl.nombre.toLowerCase() === platform.nombre.toLowerCase() && pl.activa);
-            if (dp) vtaBase = parsePrice(dp.precioVenta);
+            vtaBase = getSalePrice(platform, 'Final', true);
             vtaFinal = vtaBase - discountPerItem;
             const { sumCompra } = calculateEditTotals();
             if (sumCompra >= 10000) cpraFinal = cpraBase - discountPerItem;
@@ -1274,9 +1261,9 @@ export default function Sales() {
                         <div className="space-y-3 relative z-[10]">
                           <label className="text-[9px] font-black uppercase text-slate-600 ml-1">Plataforma</label>
                           <div className="relative">
-                            {item.plataformaId && platforms.find(p => p.id === item.plataformaId) && (
+                            {item.plataformaId && findPlatform(platforms, item.plataformaId) && (
                               <div className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                                <img src={platforms.find(p => p.id === item.plataformaId).imagenUrl} alt="" className="w-6 h-6 object-contain" />
+                                <img src={findPlatform(platforms, item.plataformaId).imagenUrl} alt="" className="w-6 h-6 object-contain" />
                               </div>
                             )}
                             <input 
@@ -1298,7 +1285,7 @@ export default function Sales() {
                           {activePlatIndex === idx && platSearchTerms[idx] && (
                             <div className="absolute z-[500] left-0 right-0 top-[100%] mt-2 bg-slate-950 border border-slate-800 rounded-2xl shadow-3xl overflow-hidden backdrop-blur-xl ring-1 ring-white/5">
                               {platforms
-                                .filter(p => p.activa && p.tipo === formData.tipoCliente && p.nombre.toLowerCase().includes(platSearchTerms[idx].toLowerCase()))
+                                .filter(p => isAvailableForSegment(p, formData.tipoCliente) && p.nombre.toLowerCase().includes(platSearchTerms[idx].toLowerCase()))
                                 .map((p, i) => (
                                   <button
                                     key={i}
@@ -1319,14 +1306,7 @@ export default function Sales() {
                                         <span>{p.nombre}</span>
                                       </div>
                                       <span className="text-[9px] text-emerald-400">
-                                        ${(() => {
-                                          let dp = p.precioVenta;
-                                          if (formData.tipoCliente === 'Final' && formData.hacerDescuento) {
-                                            const distP = platforms.find(pl => pl.tipo === 'Distribuidor' && pl.nombre.toLowerCase() === p.nombre.toLowerCase() && pl.activa);
-                                            if (distP) dp = distP.precioVenta;
-                                          }
-                                          return dp;
-                                        })()}
+                                        ${formatMoney(getSalePrice(p, formData.tipoCliente, formData.hacerDescuento))}
                                       </span>
                                     </div>
                                   </button>
@@ -1346,7 +1326,7 @@ export default function Sales() {
                             <div className="flex items-center gap-1.5 px-3 py-1 bg-indigo-500/5 border border-indigo-500/20 rounded-xl w-max">
                               <Clock size={10} className="text-indigo-400" />
                               <span className="text-[8px] font-black text-indigo-300 uppercase tracking-tighter">
-                                Próximo Vencimiento: {dayjs(item.oldExpiry).add(platforms.find(p => p.id === item.plataformaId)?.vigenciaDias || 30, 'day').format('DD MMM YYYY')}
+                                Próximo Vencimiento: {dayjs(item.oldExpiry).add(findPlatform(platforms, item.plataformaId)?.vigenciaDias || 30, 'day').format('DD MMM YYYY')}
                               </span>
                             </div>
                           )}
@@ -1542,9 +1522,9 @@ export default function Sales() {
                         <div className="space-y-3 relative z-[10]">
                           <label className="text-[9px] font-black uppercase text-slate-600 ml-1">Plataforma</label>
                           <div className="relative">
-                            {item.plataformaId && platforms.find(p => p.id === item.plataformaId) && (
+                            {item.plataformaId && findPlatform(platforms, item.plataformaId) && (
                               <div className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none">
-                                <img src={platforms.find(p => p.id === item.plataformaId).imagenUrl} alt="" className="w-6 h-6 object-contain" />
+                                <img src={findPlatform(platforms, item.plataformaId).imagenUrl} alt="" className="w-6 h-6 object-contain" />
                               </div>
                             )}
                             <input
@@ -1566,7 +1546,7 @@ export default function Sales() {
                           {editActivePlatIndex === idx && editPlatSearchTerms[idx] && (
                             <div className="absolute z-[500] left-0 right-0 top-[100%] mt-2 bg-slate-950 border border-slate-800 rounded-2xl shadow-3xl overflow-hidden backdrop-blur-xl ring-1 ring-white/5">
                               {platforms
-                                .filter(p => p.activa && p.tipo === editFormData.tipoCliente && p.nombre.toLowerCase().includes(editPlatSearchTerms[idx].toLowerCase()))
+                                .filter(p => isAvailableForSegment(p, editFormData.tipoCliente) && p.nombre.toLowerCase().includes(editPlatSearchTerms[idx].toLowerCase()))
                                 .map((p, i) => (
                                   <button
                                     key={i}
@@ -1586,7 +1566,7 @@ export default function Sales() {
                                         <img src={p.imagenUrl} alt="" className="w-5 h-5 object-contain" />
                                         <span>{p.nombre}</span>
                                       </div>
-                                      <span className="text-[9px] text-emerald-400">${p.precioVenta}</span>
+                                      <span className="text-[9px] text-emerald-400">${formatMoney(getSalePrice(p, editFormData.tipoCliente, editFormData.hacerDescuento))}</span>
                                     </div>
                                   </button>
                                 ))}

@@ -8,8 +8,10 @@ import {
 import dayjs from 'dayjs';
 import 'dayjs/locale/es'; 
 import customParseFormat from 'dayjs/plugin/customParseFormat';
-import { TrendingUp, Users, DollarSign, ShoppingCart, Calendar, ArrowUpRight, ArrowDownRight, Activity, Percent, Zap, Clock, MessageCircle, CheckCircle2, RefreshCw, X, ChevronDown, PlusCircle, Trash2, LayoutDashboard, MoreHorizontal, Filter } from 'lucide-react';
+import { TrendingUp, Trophy, Users, DollarSign, ShoppingCart, Calendar, ArrowUpRight, ArrowDownRight, Activity, Percent, Zap, Clock, MessageCircle, CheckCircle2, RefreshCw, X, ChevronDown, PlusCircle, Trash2, LayoutDashboard, MoreHorizontal, Filter } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { normalizePlatforms, findPlatform, isAvailableForSegment, getSalePrice } from '../utils/platformUtils';
+import { buildPurchases, pointsForDay, hasEnded } from '../utils/contestUtils';
 
 // Extender dayjs
 dayjs.extend(customParseFormat);
@@ -57,6 +59,7 @@ export default function Dashboard() {
   const [monthFilter, setMonthFilter] = useState(dayjs().format('MMMM').toLowerCase());
   const [platforms, setPlatforms] = useState([]);
   const [distribuidores, setDistribuidores] = useState([]);
+  const [contests, setContests] = useState([]);
 
   // Estados para Modal de Renovación (Portado de Sales.jsx)
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -137,13 +140,15 @@ export default function Dashboard() {
   const [platformRanking, setPlatformRanking] = useState([]);
   const fetchData = async () => {
     try {
-      const [salesSnap, platformsSnap, dSnap] = await Promise.all([
+      const [salesSnap, platformsSnap, dSnap, contestsSnap] = await Promise.all([
         getDocs(collection(db, 'ventas')),
         getDocs(collection(db, 'plataformas')),
-        getDocs(collection(db, 'distribuidores'))
+        getDocs(collection(db, 'distribuidores')),
+        getDocs(collection(db, 'concursos')).catch(() => ({ docs: [] }))
       ]);
       
       const salesData = salesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setContests(contestsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       
       // Lógica de agrupamiento de Combos para el ordenado
       const comboTimestamps = {};
@@ -174,7 +179,7 @@ export default function Dashboard() {
       });
       
       setAllSales(salesData);
-      setPlatforms(platformsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      setPlatforms(normalizePlatforms(platformsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }))));
       setDistribuidores(dSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })).filter(d => d.activo));
       
       const adjustedYears = [...new Set(salesData.map(s => {
@@ -238,9 +243,9 @@ export default function Dashboard() {
     const count = items.length;
 
     items.forEach(item => {
-      const p = platforms.find(x => x.id === item.plataformaId);
+      const p = findPlatform(platforms, item.plataformaId);
       if (p) {
-        sumVenta += parsePrice(p.precioVenta);
+        sumVenta += getSalePrice(p, formData.tipoCliente);
         sumCpra += parsePrice(p.precioCompra);
       }
     });
@@ -297,7 +302,7 @@ export default function Dashboard() {
       fechaVenta: dayjs(selected[0].fechaVencimiento).format('YYYY-MM-DD'),
       items: selected.map((s, i) => ({
         id: Date.now() + i,
-        plataformaId: s.plataformaId,
+        plataformaId: findPlatform(platforms, s.plataformaId)?.id || s.plataformaId,
         perfil: s.perfil,
         prevId: s.id,
         oldExpiry: s.fechaVencimiento
@@ -323,10 +328,10 @@ export default function Dashboard() {
         .millisecond(actualTime.millisecond());
 
       const savePromises = formData.items.map(async (item) => {
-        const platform = platforms.find(p => p.id === item.plataformaId);
+        const platform = findPlatform(platforms, item.plataformaId);
         if (!platform) return;
 
-        const vtaOriginal = parsePrice(platform.precioVenta);
+        const vtaOriginal = getSalePrice(platform, formData.tipoCliente);
         const cpraOriginal = parsePrice(platform.precioCompra);
         
         const vtaFinal = vtaOriginal - discountPerItem;
@@ -521,7 +526,7 @@ export default function Dashboard() {
     
     // Procesar ventas individuales
     standaloneSales.forEach(s => {
-      const p = platforms.find(x => x.id === s.plataformaId);
+      const p = findPlatform(platforms, s.plataformaId);
       totalTodayCosto += (p ? parsePrice(p.precioCompra) : 0);
     });
 
@@ -529,7 +534,7 @@ export default function Dashboard() {
     Object.values(combos).forEach(items => {
       let groupCpra = 0;
       items.forEach(s => {
-        const p = platforms.find(x => x.id === s.plataformaId);
+        const p = findPlatform(platforms, s.plataformaId);
         groupCpra += (p ? parsePrice(p.precioCompra) : 0);
       });
       
@@ -579,6 +584,17 @@ export default function Dashboard() {
     }
     return null;
   };
+
+  const contestInfo = useMemo(() => {
+    const now = dayjs();
+    const active = contests
+      .filter(c => c.activo && !hasEnded(c, now) && !now.isBefore(dayjs(c.fechaInicio).startOf('day')))
+      .sort((a, b) => (b.fechaInicio || '').localeCompare(a.fechaInicio || ''))[0];
+    if (!active || platforms.length === 0) return null;
+    const total = buildPurchases(allSales, platforms, active).totalPuntos;
+    const day = pointsForDay(allSales, platforms, active, selectedDay);
+    return { nombre: active.nombre, total, day, fin: active.fechaFin };
+  }, [contests, allSales, platforms, selectedDay]);
 
   const getGreetingText = () => {
     const hour = dayjs().hour();
@@ -735,6 +751,24 @@ export default function Dashboard() {
                      <p className="text-[9px] font-black text-emerald-500/40 uppercase tracking-widest">Utilidad Diaria</p>
                   </div>
                </div>
+
+               {contestInfo && (
+                 <div className="relative group/card bg-amber-500/5 border border-amber-500/10 p-8 rounded-[35px] hover:bg-amber-500/10 hover:border-amber-500/30 transition-all duration-500 flex flex-col justify-between">
+                   <div className="flex items-center justify-between mb-6">
+                      <span className="text-[10px] font-black uppercase text-amber-400/80 tracking-[0.2em]">Puntos del Concurso</span>
+                      <div className="w-10 h-10 rounded-2xl bg-amber-500/10 flex items-center justify-center text-amber-400">
+                         <Trophy size={20} />
+                      </div>
+                   </div>
+                   <div className="space-y-1">
+                      <h4 className="text-3xl font-black text-amber-400 tracking-tighter leading-none">
+                        {contestInfo.total} pts
+                        <span className="text-sm text-amber-500/60 ml-3">+{contestInfo.day} hoy</span>
+                      </h4>
+                      <p className="text-[9px] font-black text-amber-500/40 uppercase tracking-widest">{contestInfo.nombre} · hasta {dayjs(contestInfo.fin).format('DD MMM')}</p>
+                   </div>
+                 </div>
+               )}
            </div>
         </div>
       </div>
@@ -1098,7 +1132,7 @@ export default function Dashboard() {
                           <div className="relative">
                             <select required value={item.plataformaId} onChange={e => updateItem(idx, 'plataformaId', e.target.value)} className="w-full bg-slate-900 border border-slate-700/50 rounded-2xl px-5 py-4 text-white font-black text-[11px] appearance-none cursor-pointer">
                               <option value="" disabled className="bg-slate-900">PLATAFORMA...</option>
-                              {platforms.filter(p => p.activa && p.tipo === formData.tipoCliente).map(p => (
+                              {platforms.filter(p => isAvailableForSegment(p, formData.tipoCliente)).map(p => (
                                 <option key={p.id} value={p.id} className="bg-slate-900">{p.nombre.toUpperCase()}</option>
                               ))}
                             </select>
@@ -1117,7 +1151,7 @@ export default function Dashboard() {
                             <div className="flex items-center gap-1.5 px-3 py-1 bg-indigo-500/5 border border-indigo-500/20 rounded-xl w-max">
                               <Clock size={10} className="text-indigo-400" />
                               <span className="text-[8px] font-black text-indigo-300 uppercase tracking-tighter">
-                                Próximo Vencimiento: {dayjs(item.oldExpiry).add(platforms.find(p => p.id === item.plataformaId)?.vigenciaDias || 30, 'day').format('DD MMM YYYY')}
+                                Próximo Vencimiento: {dayjs(item.oldExpiry).add(findPlatform(platforms, item.plataformaId)?.vigenciaDias || 30, 'day').format('DD MMM YYYY')}
                               </span>
                             </div>
                           )}
