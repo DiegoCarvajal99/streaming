@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { collection, addDoc, getDocs, updateDoc, deleteDoc, deleteField, doc } from 'firebase/firestore';
 import { db } from '../firebase';
 import PriceImageGenerator from '../components/PriceImageGenerator';
+import ConfirmModal from '../components/ConfirmModal';
 import { normalizePlatforms } from '../utils/platformUtils';
 import { 
   PlusCircle, Search, X, ChevronDown, 
@@ -20,6 +21,7 @@ export default function Platforms() {
   const [editingPlatform, setEditingPlatform] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [alertMsg, setAlertMsg] = useState('');
 
   const [confirmModal, setConfirmModal] = useState({ isOpen: false, kind: null });
 
@@ -144,7 +146,7 @@ export default function Platforms() {
     try {
       for (const entry of legacyPlatforms) await persistUnified(entry);
       await fetchPlatforms();
-    } catch (error) { console.error(error); alert('Error al unificar: ' + error.message); } finally { setLoading(false); }
+    } catch (error) { console.error(error); setAlertMsg('Error al unificar: ' + error.message); } finally { setLoading(false); }
   };
 
   const filteredPlatforms = platforms.filter(p => {
@@ -382,6 +384,17 @@ export default function Platforms() {
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        isOpen={!!alertMsg}
+        color="red"
+        title="Error"
+        message={alertMsg}
+        showCancel={false}
+        confirmText="Entendido"
+        onConfirm={() => setAlertMsg('')}
+        onCancel={() => setAlertMsg('')}
+      />
 
       <PriceImageGenerator 
         isOpen={isImageModalOpen} 

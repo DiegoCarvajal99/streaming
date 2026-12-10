@@ -6,6 +6,7 @@ import 'dayjs/locale/es';
 import { Trophy, Plus, X, Edit3, Trash2, Power, ChevronDown, ChevronUp, Copy, CheckCircle2, Calendar } from 'lucide-react';
 import { normalizePlatforms, formatMoney } from '../utils/platformUtils';
 import { endExclusive, hasEnded, buildPurchases } from '../utils/contestUtils';
+import ConfirmModal from '../components/ConfirmModal';
 
 dayjs.locale('es');
 
@@ -27,6 +28,10 @@ export default function Contests() {
   const [expandedId, setExpandedId] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
   const [reactivateTarget, setReactivateTarget] = useState(null);
+  const [dialog, setDialog] = useState({ isOpen: false });
+  const closeDialog = () => setDialog({ isOpen: false });
+  const showAlert = (message, title = 'Aviso') => setDialog({ isOpen: true, title, message, color: 'amber', showCancel: false, confirmText: 'Entendido', onConfirm: closeDialog });
+  const askConfirm = (title, message, onConfirm) => setDialog({ isOpen: true, title, message, color: 'red', showCancel: true, confirmText: 'Eliminar', onConfirm: async () => { closeDialog(); await onConfirm(); } });
 
   const loadContests = async () => {
     // Concurso de diciembre preconfigurado (una sola vez)
@@ -103,7 +108,7 @@ export default function Contests() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (formData.fechaFin < formData.fechaInicio) { alert('La fecha fin no puede ser anterior a la de inicio.'); return; }
+    if (formData.fechaFin < formData.fechaInicio) { showAlert('La fecha fin no puede ser anterior a la de inicio.', 'Fechas inválidas'); return; }
     const payload = {
       nombre: formData.nombre, fechaInicio: formData.fechaInicio, fechaFin: formData.fechaFin,
       montoPorPunto: Number(formData.montoPorPunto) || 1000, puntosPorMonto: Number(formData.puntosPorMonto) || 1,
@@ -116,12 +121,12 @@ export default function Contests() {
       else await addDoc(collection(db, 'concursos'), payload);
       setIsModalOpen(false);
       await loadContests();
-    } catch (err) { console.error(err); alert('Error al guardar: ' + err.message); }
+    } catch (err) { console.error(err); showAlert('Error al guardar: ' + err.message, 'Error'); }
   };
 
   const toggleActive = async (c) => {
     if (hasEnded(c, now)) {
-      alert('Este concurso ya terminó (fecha fin superada). Edita la fecha fin si quieres reactivarlo.');
+      showAlert('Este concurso ya terminó (fecha fin superada). Edita la fecha fin si quieres reactivarlo.', 'Concurso finalizado');
       return;
     }
     if (c.activo) {
@@ -141,10 +146,11 @@ export default function Contests() {
     setReactivateTarget(null);
   };
 
-  const handleDelete = async (c) => {
-    if (!window.confirm(`¿Eliminar el concurso "${c.nombre}"?`)) return;
-    await deleteDoc(doc(db, 'concursos', c.id));
-    await loadContests();
+  const handleDelete = (c) => {
+    askConfirm('¿Eliminar concurso?', `Esta acción es permanente. Vas a eliminar "${c.nombre}".`, async () => {
+      await deleteDoc(doc(db, 'concursos', c.id));
+      await loadContests();
+    });
   };
 
   const copySummary = async (c) => {
@@ -265,6 +271,17 @@ export default function Contests() {
           </div>
         )}
       </div>
+
+      <ConfirmModal
+        isOpen={dialog.isOpen}
+        title={dialog.title}
+        message={dialog.message}
+        color={dialog.color}
+        showCancel={dialog.showCancel}
+        confirmText={dialog.confirmText}
+        onConfirm={dialog.onConfirm}
+        onCancel={closeDialog}
+      />
 
       {reactivateTarget && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center p-6">

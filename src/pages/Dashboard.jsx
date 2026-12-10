@@ -13,6 +13,7 @@ import { useAuth } from '../context/AuthContext';
 import { normalizePlatforms, findPlatform, isAvailableForSegment, getSalePrice } from '../utils/platformUtils';
 import { buildPurchases, pointsForDay, hasEnded } from '../utils/contestUtils';
 import { computeWeeklyDebt } from '../utils/debtUtils';
+import ConfirmModal from '../components/ConfirmModal';
 
 // Extender dayjs
 dayjs.extend(customParseFormat);
@@ -63,6 +64,7 @@ export default function Dashboard() {
   const [contests, setContests] = useState([]);
   const [payments, setPayments] = useState([]);
   const [payingDebt, setPayingDebt] = useState(false);
+  const [debtModal, setDebtModal] = useState({ isOpen: false, mode: 'confirm', message: '' });
 
   // Estados para Modal de Renovación (Portado de Sales.jsx)
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -606,9 +608,13 @@ export default function Dashboard() {
     return computeWeeklyDebt(allSales, platforms, payments);
   }, [allSales, platforms, payments]);
 
-  const confirmDebtPayment = async () => {
+  const confirmDebtPayment = () => {
     if (!debtInfo || debtInfo.debt <= 0) return;
-    if (!window.confirm(`¿Confirmas que ya pagaste $${debtInfo.debt.toLocaleString('es-CO')}? La deuda quedará en $0.`)) return;
+    setDebtModal({ isOpen: true, mode: 'confirm', message: '' });
+  };
+
+  const executeDebtPayment = async () => {
+    if (!debtInfo || debtInfo.debt <= 0) { setDebtModal({ isOpen: false, mode: 'confirm', message: '' }); return; }
     setPayingDebt(true);
     try {
       const payload = {
@@ -619,9 +625,10 @@ export default function Dashboard() {
       };
       const ref = await addDoc(collection(db, 'pagosSemanales'), payload);
       setPayments(prev => [...prev, { id: ref.id, ...payload }]);
+      setDebtModal({ isOpen: false, mode: 'confirm', message: '' });
     } catch (e) {
       console.error(e);
-      alert('No se pudo registrar el pago: ' + e.message);
+      setDebtModal({ isOpen: true, mode: 'error', message: 'No se pudo registrar el pago: ' + e.message });
     } finally { setPayingDebt(false); }
   };
 
@@ -1088,6 +1095,19 @@ export default function Dashboard() {
            </div>
         </div>
       </div>
+      <ConfirmModal
+        isOpen={debtModal.isOpen}
+        color={debtModal.mode === 'error' ? 'red' : 'emerald'}
+        icon={debtModal.mode === 'error' ? <AlertTriangle size={40} /> : <Wallet size={40} />}
+        title={debtModal.mode === 'error' ? 'Error' : 'Confirmar pago'}
+        message={debtModal.mode === 'error' ? debtModal.message : `¿Confirmas que ya pagaste $${(debtInfo?.debt || 0).toLocaleString('es-CO')}? La deuda quedará en $0.`}
+        showCancel={debtModal.mode !== 'error'}
+        confirmText={debtModal.mode === 'error' ? 'Entendido' : 'Confirmar'}
+        loading={payingDebt}
+        onConfirm={debtModal.mode === 'error' ? () => setDebtModal({ isOpen: false, mode: 'confirm', message: '' }) : executeDebtPayment}
+        onCancel={() => setDebtModal({ isOpen: false, mode: 'confirm', message: '' })}
+      />
+
       {/* MODAL DE RENOVACIÓN (Portado de Sales.jsx) */}
       {isModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
