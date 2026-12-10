@@ -8,10 +8,11 @@ import {
 import dayjs from 'dayjs';
 import 'dayjs/locale/es'; 
 import customParseFormat from 'dayjs/plugin/customParseFormat';
-import { TrendingUp, Trophy, Users, DollarSign, ShoppingCart, Calendar, ArrowUpRight, ArrowDownRight, Activity, Percent, Zap, Clock, MessageCircle, CheckCircle2, RefreshCw, X, ChevronDown, PlusCircle, Trash2, LayoutDashboard, MoreHorizontal, Filter } from 'lucide-react';
+import { TrendingUp, Trophy, AlertTriangle, Wallet, Users, DollarSign, ShoppingCart, Calendar, ArrowUpRight, ArrowDownRight, Activity, Percent, Zap, Clock, MessageCircle, CheckCircle2, RefreshCw, X, ChevronDown, PlusCircle, Trash2, LayoutDashboard, MoreHorizontal, Filter } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { normalizePlatforms, findPlatform, isAvailableForSegment, getSalePrice } from '../utils/platformUtils';
 import { buildPurchases, pointsForDay, hasEnded } from '../utils/contestUtils';
+import { computeWeeklyDebt } from '../utils/debtUtils';
 
 // Extender dayjs
 dayjs.extend(customParseFormat);
@@ -60,6 +61,8 @@ export default function Dashboard() {
   const [platforms, setPlatforms] = useState([]);
   const [distribuidores, setDistribuidores] = useState([]);
   const [contests, setContests] = useState([]);
+  const [payments, setPayments] = useState([]);
+  const [payingDebt, setPayingDebt] = useState(false);
 
   // Estados para Modal de Renovación (Portado de Sales.jsx)
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -140,15 +143,17 @@ export default function Dashboard() {
   const [platformRanking, setPlatformRanking] = useState([]);
   const fetchData = async () => {
     try {
-      const [salesSnap, platformsSnap, dSnap, contestsSnap] = await Promise.all([
+      const [salesSnap, platformsSnap, dSnap, contestsSnap, paymentsSnap] = await Promise.all([
         getDocs(collection(db, 'ventas')),
         getDocs(collection(db, 'plataformas')),
         getDocs(collection(db, 'distribuidores')),
-        getDocs(collection(db, 'concursos')).catch(() => ({ docs: [] }))
+        getDocs(collection(db, 'concursos')).catch(() => ({ docs: [] })),
+        getDocs(collection(db, 'pagosSemanales')).catch(() => ({ docs: [] }))
       ]);
       
       const salesData = salesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setContests(contestsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+      setPayments(paymentsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
       
       // Lógica de agrupamiento de Combos para el ordenado
       const comboTimestamps = {};
@@ -596,6 +601,30 @@ export default function Dashboard() {
     return { nombre: active.nombre, total, day, fin: active.fechaFin };
   }, [contests, allSales, platforms, selectedDay]);
 
+  const debtInfo = useMemo(() => {
+    if (platforms.length === 0) return null;
+    return computeWeeklyDebt(allSales, platforms, payments);
+  }, [allSales, platforms, payments]);
+
+  const confirmDebtPayment = async () => {
+    if (!debtInfo || debtInfo.debt <= 0) return;
+    if (!window.confirm(`¿Confirmas que ya pagaste $${debtInfo.debt.toLocaleString('es-CO')}? La deuda quedará en $0.`)) return;
+    setPayingDebt(true);
+    try {
+      const payload = {
+        fecha: dayjs().toISOString(),
+        monto: debtInfo.debt,
+        semanaInicio: debtInfo.weekKey,
+        ventaIds: debtInfo.saleIds
+      };
+      const ref = await addDoc(collection(db, 'pagosSemanales'), payload);
+      setPayments(prev => [...prev, { id: ref.id, ...payload }]);
+    } catch (e) {
+      console.error(e);
+      alert('No se pudo registrar el pago: ' + e.message);
+    } finally { setPayingDebt(false); }
+  };
+
   const getGreetingText = () => {
     const hour = dayjs().hour();
     if (hour >= 5 && hour < 12) return '¡Buenas días!,';
@@ -663,6 +692,39 @@ export default function Dashboard() {
              </div>
           </div>
         </div>
+
+      {debtInfo && debtInfo.isFriday && debtInfo.debt > 0 && (
+        <div className={`flex flex-col md:flex-row md:items-center justify-between gap-6 p-8 rounded-[35px] border-2 shadow-2xl animate-pulse ${debtInfo.overdue ? 'bg-red-600/20 border-red-500' : 'bg-amber-500/10 border-amber-500/60'}`}>
+          <div className="flex items-center gap-5">
+            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${debtInfo.overdue ? 'bg-red-500/20 text-red-400' : 'bg-amber-500/20 text-amber-400'}`}><AlertTriangle size={30} /></div>
+            <div>
+              <h3 className="text-xl font-black text-white uppercase italic tracking-tighter">{debtInfo.overdue ? '¡Pago vencido!' : 'Hoy debes pagar'} · ${debtInfo.debt.toLocaleString('es-CO')}</h3>
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Fecha límite: hoy a las 9:00 PM · Semana {debtInfo.start.format('DD MMM')} → {debtInfo.end.subtract(1, 'day').format('DD MMM')}</p>
+            </div>
+          </div>
+          <button onClick={confirmDebtPayment} disabled={payingDebt} className="px-8 py-4 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-2xl uppercase text-[10px] tracking-widest shadow-xl active:scale-95 transition-all">{payingDebt ? '...' : 'Confirmar pago'}</button>
+        </div>
+      )}
+
+      {debtInfo && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/40 border border-slate-800 px-8 py-5 rounded-[30px]">
+          <div className="flex items-center gap-4">
+            <div className="w-10 h-10 rounded-2xl bg-rose-500/10 text-rose-400 flex items-center justify-center"><Wallet size={20} /></div>
+            <div>
+              <p className="text-[9px] font-black uppercase text-slate-500 tracking-[0.2em]">Deuda de la semana (sáb {debtInfo.start.format('DD MMM')} → vie {debtInfo.end.subtract(1, 'day').format('DD MMM')})</p>
+              <p className={`text-2xl font-black tracking-tighter ${debtInfo.debt > 0 ? 'text-rose-400' : 'text-emerald-400'}`}>${debtInfo.debt.toLocaleString('es-CO')}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            {debtInfo.paidThisWeek > 0 && <span className="text-[9px] font-black uppercase text-emerald-500/70 tracking-widest">Pagado esta semana: ${debtInfo.paidThisWeek.toLocaleString('es-CO')}</span>}
+            {debtInfo.debt > 0 ? (
+              <button onClick={confirmDebtPayment} disabled={payingDebt} className="px-6 py-3 bg-emerald-600/10 hover:bg-emerald-600 text-emerald-400 hover:text-white font-black rounded-2xl uppercase text-[10px] tracking-widest border border-emerald-500/20 transition-all">{payingDebt ? '...' : 'Confirmar pago'}</button>
+            ) : (
+              <span className="text-[10px] font-black uppercase text-emerald-400 tracking-widest">Al día</span>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="bg-slate-900/40 border border-slate-800 p-8 sm:p-12 rounded-[50px] shadow-2xl relative overflow-hidden group">
         <div className="flex flex-col gap-10 relative z-10">
