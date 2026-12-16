@@ -10,23 +10,28 @@ export function weekRange(now = dayjs()) {
   return { start, end };
 }
 
-// Deuda = costo de compra de las ventas de la semana que aún no están cubiertas por un pago confirmado
+// Las ventas anteriores a esta fecha se asumen ya pagadas (inicio del control de deuda)
+export const DEBT_TRACKING_START = '2026-12-05';
+
+// Deuda = costo de compra de las ventas sin pagar de la semana actual + las que quedaron pendientes de semanas anteriores
 export function computeWeeklyDebt(sales, platforms, payments, now = dayjs()) {
   const { start, end } = weekRange(now);
+  const trackingStart = dayjs(DEBT_TRACKING_START).startOf('day');
   const paidIds = new Set();
   payments.forEach((p) => (p.ventaIds || []).forEach((id) => paidIds.add(id)));
 
   const groups = new Map();
   sales.forEach((s) => {
     const d = parseDate(s.fechaCompra || s.fechaVenta);
-    if (!d.isValid() || d.isBefore(start) || !d.isBefore(end)) return;
+    if (!d.isValid() || d.isBefore(trackingStart) || !d.isBefore(end)) return;
     if (paidIds.has(s.id)) return;
     const key = s.comboId || s.id;
     if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(s);
+    groups.get(key).push({ ...s, _date: d });
   });
 
   let debt = 0;
+  let carried = 0;
   const saleIds = [];
   groups.forEach((items) => {
     let sum = 0;
@@ -35,7 +40,9 @@ export function computeWeeklyDebt(sales, platforms, payments, now = dayjs()) {
       const p = findPlatform(platforms, s.plataformaId);
       if (p) sum += parsePrice(p.precioCompra);
     });
-    debt += sum - comboCostDiscount(items.length, sum);
+    const cost = sum - comboCostDiscount(items.length, sum);
+    debt += cost;
+    if (items.every((s) => s._date.isBefore(start))) carried += cost;
   });
 
   const weekKey = start.format('YYYY-MM-DD');
@@ -45,5 +52,5 @@ export function computeWeeklyDebt(sales, platforms, payments, now = dayjs()) {
 
   const friday = now.day() === 5;
   const deadline = end.subtract(1, 'day').hour(21).minute(0).second(0); // viernes 9 pm
-  return { start, end, weekKey, debt, saleIds, paidThisWeek, isFriday: friday, deadline, overdue: friday && now.isAfter(deadline) };
+  return { start, end, weekKey, debt, carried, saleIds, paidThisWeek, isFriday: friday, deadline, overdue: friday && now.isAfter(deadline) };
 }

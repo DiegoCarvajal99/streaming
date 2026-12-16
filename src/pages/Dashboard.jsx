@@ -723,6 +723,7 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="flex items-center gap-4">
+            {debtInfo.carried > 0 && <span className="text-[9px] font-black uppercase text-amber-400 tracking-widest">Incluye ${debtInfo.carried.toLocaleString('es-CO')} de semanas anteriores</span>}
             {debtInfo.paidThisWeek > 0 && <span className="text-[9px] font-black uppercase text-emerald-500/70 tracking-widest">Pagado esta semana: ${debtInfo.paidThisWeek.toLocaleString('es-CO')}</span>}
             {debtInfo.debt > 0 ? (
               <button onClick={confirmDebtPayment} disabled={payingDebt} className="px-6 py-3 bg-emerald-600/10 hover:bg-emerald-600 text-emerald-400 hover:text-white font-black rounded-2xl uppercase text-[10px] tracking-widest border border-emerald-500/20 transition-all">{payingDebt ? '...' : 'Confirmar pago'}</button>
