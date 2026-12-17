@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { collection, addDoc, getDocs, getDoc, setDoc, updateDoc, deleteDoc, deleteField, doc } from 'firebase/firestore';
 import { db } from '../firebase';
 import dayjs from 'dayjs';
+import DatePicker from '../components/DatePicker';
 import 'dayjs/locale/es';
 import { Trophy, Plus, X, Edit3, Trash2, Power, ChevronDown, ChevronUp, Copy, CheckCircle2, Calendar } from 'lucide-react';
 import { normalizePlatforms, formatMoney } from '../utils/platformUtils';
@@ -319,11 +320,11 @@ export default function Contests() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-slate-500 ml-2">Inicio</label>
-                  <input required type="date" value={formData.fechaInicio} onChange={(e) => setFormData({ ...formData, fechaInicio: e.target.value })} className="w-full bg-slate-800/50 border border-slate-700/50 rounded-2xl px-6 py-4 text-white font-black text-xs" />
+                  <DatePicker required type="date" value={formData.fechaInicio} onChange={(e) => setFormData({ ...formData, fechaInicio: e.target.value })} className="w-full bg-slate-800/50 border border-slate-700/50 rounded-2xl px-6 py-4 text-white font-black text-xs" />
                 </div>
                 <div className="space-y-2">
                   <label className="text-[10px] font-black uppercase text-slate-500 ml-2">Fin (se apaga 00:00 del día siguiente)</label>
-                  <input required type="date" value={formData.fechaFin} onChange={(e) => setFormData({ ...formData, fechaFin: e.target.value })} className="w-full bg-slate-800/50 border border-slate-700/50 rounded-2xl px-6 py-4 text-white font-black text-xs" />
+                  <DatePicker required type="date" value={formData.fechaFin} onChange={(e) => setFormData({ ...formData, fechaFin: e.target.value })} className="w-full bg-slate-800/50 border border-slate-700/50 rounded-2xl px-6 py-4 text-white font-black text-xs" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">

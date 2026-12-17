@@ -8,6 +8,7 @@ import {
   ChevronLeft, ChevronRight, ShoppingCart
 } from 'lucide-react';
 import dayjs from 'dayjs';
+import DatePicker from '../components/DatePicker';
 import 'dayjs/locale/es';
 import { normalizePlatforms, findPlatform, isAvailableForSegment, getSalePrice, formatMoney } from '../utils/platformUtils';
 
@@ -1220,7 +1221,7 @@ export default function Sales() {
                   </div>
                   <div className={`w-full sm:w-1/2 space-y-3 transition-all duration-500 ease-out`}>
                     <label className="text-[10px] font-black uppercase text-slate-500 ml-2 tracking-widest leading-none">Fecha de Inicio</label>
-                    <div className="relative group cursor-pointer" onClick={(e) => e.currentTarget.querySelector('input').showPicker()}>
+                    <div className="relative group cursor-pointer">
                       <div className="absolute inset-0 bg-indigo-500/5 group-hover:bg-indigo-500/10 rounded-2xl transition-all border border-slate-700/50 group-hover:border-indigo-500/50 group-hover:shadow-[0_0_20px_-5px_rgba(99,102,241,0.2)]"></div>
                       <div className="relative flex items-center px-6 py-4 gap-6">
                         <div className="flex flex-col items-center">
@@ -1234,7 +1235,7 @@ export default function Sales() {
                         </div>
                         <Calendar size={20} className="text-slate-600 group-hover:text-indigo-400 transition-colors" />
                       </div>
-                      <input 
+                      <DatePicker 
                         required 
                         type="date" 
                         value={formData.fechaVenta} 
@@ -1486,7 +1487,7 @@ export default function Sales() {
                   </div>
                   <div className={`w-full sm:w-1/2 space-y-3 transition-all duration-500 ease-out`}>
                     <label className="text-[10px] font-black uppercase text-slate-500 ml-2 tracking-widest leading-none">Fecha de Inicio</label>
-                    <div className="relative group cursor-pointer" onClick={(e) => e.currentTarget.querySelector('input').showPicker()}>
+                    <div className="relative group cursor-pointer">
                       <div className="absolute inset-0 bg-indigo-500/5 group-hover:bg-indigo-500/10 rounded-2xl transition-all border border-slate-700/50 group-hover:border-indigo-500/50 group-hover:shadow-[0_0_20px_-5px_rgba(99,102,241,0.2)]"></div>
                       <div className="relative flex items-center px-6 py-4 gap-6">
                         <div className="flex flex-col items-center">
@@ -1500,7 +1501,7 @@ export default function Sales() {
                         </div>
                         <Calendar size={20} className="text-slate-600 group-hover:text-indigo-400 transition-colors" />
                       </div>
-                      <input required type="date" value={editFormData.fechaVenta} onChange={e => setEditFormData({...editFormData, fechaVenta: e.target.value})} className="absolute inset-0 opacity-0 cursor-pointer" />
+                      <DatePicker required type="date" value={editFormData.fechaVenta} onChange={e => setEditFormData({...editFormData, fechaVenta: e.target.value})} className="absolute inset-0 opacity-0 cursor-pointer" />
                     </div>
                   </div>
                 </div>

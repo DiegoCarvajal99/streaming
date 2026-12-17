@@ -6,6 +6,7 @@ import {
   ResponsiveContainer, LineChart, Line, Legend, AreaChart, Area, LabelList
 } from 'recharts';
 import dayjs from 'dayjs';
+import DatePicker from '../components/DatePicker';
 import 'dayjs/locale/es'; 
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { TrendingUp, Trophy, AlertTriangle, Wallet, Users, DollarSign, ShoppingCart, Calendar, ArrowUpRight, ArrowDownRight, Activity, Percent, Zap, Clock, MessageCircle, CheckCircle2, RefreshCw, X, ChevronDown, PlusCircle, Trash2, LayoutDashboard, MoreHorizontal, Filter } from 'lucide-react';
@@ -750,10 +751,7 @@ export default function Dashboard() {
                  </div>
               </div>
 
-              <div className="relative group cursor-pointer" onClick={(e) => {
-                const input = e.currentTarget.querySelector('input');
-                if (input && input.showPicker) input.showPicker();
-              }}>
+              <div className="relative group cursor-pointer">
                 <div className="absolute inset-0 bg-slate-900/60 group-hover:bg-indigo-500/10 rounded-[22px] transition-all border border-slate-700/50 group-hover:border-indigo-500/50 backdrop-blur-md"></div>
                 <div className="relative flex items-center px-6 py-4 gap-6">
                   <div className="flex flex-col items-center">
@@ -767,7 +765,7 @@ export default function Dashboard() {
                   </div>
                   <Calendar className="text-slate-500 group-hover:text-indigo-400 transition-colors" size={20} />
                 </div>
-                <input 
+                <DatePicker 
                   type="date" 
                   value={selectedDay} 
                   onChange={(e) => setSelectedDay(e.target.value)} 
@@ -1172,7 +1170,7 @@ export default function Dashboard() {
                   </div>
                   <div className="w-full sm:w-1/2 space-y-3 transition-all duration-500 ease-out">
                     <label className="text-[10px] font-black uppercase text-slate-500 ml-2 tracking-widest leading-none">Fecha de Inicio</label>
-                    <div className="relative group cursor-pointer" onClick={(e) => e.currentTarget.querySelector('input').showPicker()}>
+                    <div className="relative group cursor-pointer">
                       <div className="absolute inset-0 bg-indigo-500/5 group-hover:bg-indigo-500/10 rounded-2xl transition-all border border-slate-700/50 group-hover:border-indigo-500/50 group-hover:shadow-[0_0_20px_-5px_rgba(99,102,241,0.2)]"></div>
                       <div className="relative flex items-center px-6 py-4 gap-6">
                         <div className="flex flex-col items-center">
@@ -1186,7 +1184,7 @@ export default function Dashboard() {
                         </div>
                         <Calendar size={20} className="text-slate-600 group-hover:text-indigo-400 transition-colors" />
                       </div>
-                      <input 
+                      <DatePicker 
                         required 
                         type="date" 
                         value={formData.fechaVenta} 
