@@ -11,6 +11,7 @@ import dayjs from 'dayjs';
 import DatePicker from '../components/DatePicker';
 import 'dayjs/locale/es';
 import { normalizePlatforms, findPlatform, isAvailableForSegment, getSalePrice, formatMoney } from '../utils/platformUtils';
+import PromoToggle from '../components/PromoToggle';
 
 dayjs.locale('es');
 
@@ -183,7 +184,7 @@ export default function Sales() {
     editFormData.items.forEach(item => {
       const p = findPlatform(platforms, item.plataformaId);
       if (p) {
-        const vta = getSalePrice(p, editFormData.tipoCliente, editFormData.hacerDescuento);
+        const vta = getSalePrice(p, editFormData.tipoCliente, editFormData.hacerDescuento, editFormData.promo);
         sumCompra += parsePrice(p.precioCompra);
         sumVenta += vta;
         count++;
@@ -216,7 +217,7 @@ export default function Sales() {
     formData.items.forEach(item => {
       const p = findPlatform(platforms, item.plataformaId);
       if (p) {
-        const currentPrecioVenta = getSalePrice(p, formData.tipoCliente, formData.hacerDescuento);
+        const currentPrecioVenta = getSalePrice(p, formData.tipoCliente, formData.hacerDescuento, formData.promo);
         sumCompra += parsePrice(p.precioCompra);
         sumVenta += currentPrecioVenta;
         count++;
@@ -392,6 +393,7 @@ export default function Sales() {
       tipoCliente: sale.tipoCliente,
       fechaVenta: dayjs(sale.fechaCompra).format('YYYY-MM-DD'),
       hacerDescuento: false,
+      promo: !!sale.promo,
       items
     });
     setEditPlatSearchTerms(siblings.map(s => s.plataformaNombre));
@@ -443,7 +445,7 @@ export default function Sales() {
         if (!platform) return;
 
         const parsePrice = (val) => Number(String(val).replace(/\./g, '')) || 0;
-        let vtaBase = getSalePrice(platform, formData.tipoCliente);
+        let vtaBase = getSalePrice(platform, formData.tipoCliente, false, formData.promo);
         const cpraBase = parsePrice(platform.precioCompra);
 
         // Calcular ganancia neta para este item prorrateando el descuento
@@ -486,7 +488,8 @@ export default function Sales() {
           ganancia: vtaFinal - cpraFinal,
           mesRegistro: finalExpiry.format('MMMM YYYY'),
           estado: 'Activo',
-          comboId: count > 1 ? comboId : null
+          comboId: count > 1 ? comboId : null,
+          promo: !!formData.promo
         };
 
         if (item.prevId) {
@@ -551,7 +554,7 @@ export default function Sales() {
         const platform = findPlatform(platforms, item.plataformaId);
         if (!platform) return;
 
-        let vtaBase = getSalePrice(platform, editFormData.tipoCliente);
+        let vtaBase = getSalePrice(platform, editFormData.tipoCliente, false, editFormData.promo);
         const cpraBase = parsePrice(platform.precioCompra);
         let vtaFinal = vtaBase, cpraFinal = cpraBase;
 
@@ -584,7 +587,8 @@ export default function Sales() {
           mesRegistro: newExpiry.format('MMMM YYYY'),
           ganancia: vtaFinal - cpraFinal,
           estado: 'Activo',
-          comboId: count > 1 ? comboId : null
+          comboId: count > 1 ? comboId : null,
+          promo: !!editFormData.promo
         };
 
         if (item.originalId) {
@@ -1307,7 +1311,7 @@ export default function Sales() {
                                         <span>{p.nombre}</span>
                                       </div>
                                       <span className="text-[9px] text-emerald-400">
-                                        ${formatMoney(getSalePrice(p, formData.tipoCliente, formData.hacerDescuento))}
+                                        ${formatMoney(getSalePrice(p, formData.tipoCliente, formData.hacerDescuento, formData.promo))}
                                       </span>
                                     </div>
                                   </button>
@@ -1340,6 +1344,8 @@ export default function Sales() {
                   </button>
                 </div>
               </div>
+
+              <PromoToggle form={formData} setForm={setFormData} />
 
               {/* RESUMEN DE PRECIOS */}
               {(() => {
@@ -1567,7 +1573,7 @@ export default function Sales() {
                                         <img src={p.imagenUrl} alt="" className="w-5 h-5 object-contain" />
                                         <span>{p.nombre}</span>
                                       </div>
-                                      <span className="text-[9px] text-emerald-400">${formatMoney(getSalePrice(p, editFormData.tipoCliente, editFormData.hacerDescuento))}</span>
+                                      <span className="text-[9px] text-emerald-400">${formatMoney(getSalePrice(p, editFormData.tipoCliente, editFormData.hacerDescuento, editFormData.promo))}</span>
                                     </div>
                                   </button>
                                 ))}
@@ -1591,6 +1597,8 @@ export default function Sales() {
                   </button>
                 </div>
               </div>
+
+              <PromoToggle form={editFormData} setForm={setEditFormData} />
 
               {/* Resumen de precios */}
               {(() => {

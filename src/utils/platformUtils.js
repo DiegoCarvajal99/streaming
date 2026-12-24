@@ -81,12 +81,21 @@ export function isAvailableForSegment(p, segment) {
   return false;
 }
 
-export function getSalePrice(p, segment, useDistributorPrice = false) {
+// Promo de Navidad 2026: solo clientes finales y solo si se marca en la venta
+const PROMO = { desde: '2026-12-24', hasta: '2026-12-31', descuento: 2000,
+  plataformas: ['NETFLIX TV', 'DISNEY PREMIUM', 'SPOTIFY PREMIUM', 'YOUTUBE PREMIUM'] };
+
+export const isPromoDate = (fecha) => fecha >= PROMO.desde && fecha <= PROMO.hasta;
+
+const promoDiscount = (p) =>
+  PROMO.plataformas.includes((p.nombre || '').trim().toUpperCase()) ? PROMO.descuento : 0;
+
+export function getSalePrice(p, segment, useDistributorPrice = false, promo = false) {
   if (!p) return 0;
   if (segment === 'Distribuidor') return p.precioVentaDistribuidor || 0;
   if (segment === 'Final') {
     if (useDistributorPrice && p.precioVentaDistribuidor > 0) return p.precioVentaDistribuidor;
-    return p.precioVentaFinal || 0;
+    return Math.max((p.precioVentaFinal || 0) - (promo ? promoDiscount(p) : 0), 0);
   }
   return p.precioVentaFinal || p.precioVentaDistribuidor || 0;
 }

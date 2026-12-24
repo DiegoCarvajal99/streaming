@@ -12,6 +12,7 @@ import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { TrendingUp, Trophy, AlertTriangle, Wallet, Users, DollarSign, ShoppingCart, Calendar, ArrowUpRight, ArrowDownRight, Activity, Percent, Zap, Clock, MessageCircle, CheckCircle2, RefreshCw, X, ChevronDown, PlusCircle, Trash2, LayoutDashboard, MoreHorizontal, Filter } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { normalizePlatforms, findPlatform, isAvailableForSegment, getSalePrice } from '../utils/platformUtils';
+import PromoToggle from '../components/PromoToggle';
 import { buildPurchases, pointsForDay, hasEnded } from '../utils/contestUtils';
 import { computeWeeklyDebt } from '../utils/debtUtils';
 import ConfirmModal from '../components/ConfirmModal';
@@ -253,7 +254,7 @@ export default function Dashboard() {
     items.forEach(item => {
       const p = findPlatform(platforms, item.plataformaId);
       if (p) {
-        sumVenta += getSalePrice(p, formData.tipoCliente);
+        sumVenta += getSalePrice(p, formData.tipoCliente, false, formData.promo);
         sumCpra += parsePrice(p.precioCompra);
       }
     });
@@ -339,7 +340,7 @@ export default function Dashboard() {
         const platform = findPlatform(platforms, item.plataformaId);
         if (!platform) return;
 
-        const vtaOriginal = getSalePrice(platform, formData.tipoCliente);
+        const vtaOriginal = getSalePrice(platform, formData.tipoCliente, false, formData.promo);
         const cpraOriginal = parsePrice(platform.precioCompra);
         
         const vtaFinal = vtaOriginal - discountPerItem;
@@ -362,6 +363,7 @@ export default function Dashboard() {
           ganancia: vtaFinal - cpraFinal,
           mesRegistro: finalExpiry.format('MMMM YYYY'),
           estado: 'Activo',
+          promo: !!formData.promo,
           comboId: count > 1 ? comboId : null
         };
 
@@ -1245,6 +1247,8 @@ export default function Dashboard() {
                   </button>
                 </div>
               </div>
+
+              <PromoToggle form={formData} setForm={setFormData} />
 
               {/* RESUMEN DE PRECIOS */}
               {(() => {
