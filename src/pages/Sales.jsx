@@ -10,7 +10,7 @@ import {
 import dayjs from 'dayjs';
 import DatePicker from '../components/DatePicker';
 import 'dayjs/locale/es';
-import { normalizePlatforms, findPlatform, isAvailableForSegment, getSalePrice, formatMoney } from '../utils/platformUtils';
+import { normalizePlatforms, findPlatform, isAvailableForSegment, getSalePrice, formatMoney, finalComboDiscount, restorePromo } from '../utils/platformUtils';
 import PromoToggle from '../components/PromoToggle';
 
 dayjs.locale('es');
@@ -199,7 +199,7 @@ export default function Sales() {
           else if (count >= 4) discount = 1500;
         }
       } else if (editFormData.tipoCliente === 'Final' && !editFormData.hacerDescuento) {
-        discount = count * 1000;
+        discount = finalComboDiscount(editFormData.items.map((it) => findPlatform(platforms, it.plataformaId)).filter(Boolean), editFormData.promo);
       }
     }
     const finalVenta = sumVenta - discount;
@@ -234,7 +234,7 @@ export default function Sales() {
         }
       } else if (formData.tipoCliente === 'Final') {
         if (!formData.hacerDescuento) {
-          discount = count * 1000;
+          discount = finalComboDiscount(formData.items.map((it) => findPlatform(platforms, it.plataformaId)).filter(Boolean), formData.promo);
         }
       }
     }
@@ -393,7 +393,7 @@ export default function Sales() {
       tipoCliente: sale.tipoCliente,
       fechaVenta: dayjs(sale.fechaCompra).format('YYYY-MM-DD'),
       hacerDescuento: false,
-      promo: !!sale.promo,
+      promo: restorePromo(sale.promo),
       items
     });
     setEditPlatSearchTerms(siblings.map(s => s.plataformaNombre));
@@ -461,7 +461,7 @@ export default function Sales() {
             const { sumCompra } = calculateTotals();
             if (sumCompra >= 10000) cpraFinal = cpraBase - discountPerItem;
           } else {
-            vtaFinal = count >= 2 ? (vtaBase - 1000) : vtaBase;
+            vtaFinal = vtaBase - discountPerItem;
           }
         } else {
           vtaFinal = vtaBase - discountPerItem;
@@ -489,7 +489,7 @@ export default function Sales() {
           mesRegistro: finalExpiry.format('MMMM YYYY'),
           estado: 'Activo',
           comboId: count > 1 ? comboId : null,
-          promo: !!formData.promo
+          promo: formData.promo || null
         };
 
         if (item.prevId) {
@@ -565,7 +565,7 @@ export default function Sales() {
             const { sumCompra } = calculateEditTotals();
             if (sumCompra >= 10000) cpraFinal = cpraBase - discountPerItem;
           } else {
-            vtaFinal = count >= 2 ? vtaBase - 1000 : vtaBase;
+            vtaFinal = vtaBase - discountPerItem;
           }
         } else {
           vtaFinal = vtaBase - discountPerItem;
@@ -588,7 +588,7 @@ export default function Sales() {
           ganancia: vtaFinal - cpraFinal,
           estado: 'Activo',
           comboId: count > 1 ? comboId : null,
-          promo: !!editFormData.promo
+          promo: editFormData.promo || null
         };
 
         if (item.originalId) {

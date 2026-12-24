@@ -81,21 +81,37 @@ export function isAvailableForSegment(p, segment) {
   return false;
 }
 
-// Promo de Navidad 2026: solo clientes finales y solo si se marca en la venta
-const PROMO = { desde: '2026-12-24', hasta: '2026-12-31', descuento: 2000,
-  plataformas: ['NETFLIX TV', 'DISNEY PREMIUM', 'SPOTIFY PREMIUM', 'YOUTUBE PREMIUM'] };
+// Promo para clientes finales: solo se aplica si se marca en la venta. Se edita en la sección Promoción.
+export const DEFAULT_PROMO = {
+  nombre: 'Promo Navidad', desde: '2026-12-24', hasta: '2026-12-31',
+  descuento: 2000, plataformas: ['NETFLIX TV', 'DISNEY PREMIUM', 'SPOTIFY PREMIUM', 'YOUTUBE PREMIUM'],
+  comboPrecio: 16000, comboPlataformas: ['MAX', 'PRIME VIDEO', 'VIX', 'CRUNCHYROLL']
+};
+// Las ventas guardadas con promo: true son anteriores al combo de 3
+export const restorePromo = (v) => (v === true ? { ...DEFAULT_PROMO, comboPrecio: 0 } : v || null);
 
-export const isPromoDate = (fecha) => fecha >= PROMO.desde && fecha <= PROMO.hasta;
+export const promoName = (nombre) => (nombre || '').trim().toUpperCase();
 
-const promoDiscount = (p) =>
-  PROMO.plataformas.includes((p.nombre || '').trim().toUpperCase()) ? PROMO.descuento : 0;
+export const isPromoDate = (promo, fecha) => fecha >= promo.desde && fecha <= promo.hasta;
 
-export function getSalePrice(p, segment, useDistributorPrice = false, promo = false) {
+const promoDiscount = (p, promo) =>
+  promo && promo.plataformas.includes(promoName(p.nombre)) ? promo.descuento : 0;
+
+// Descuento de combo para cliente final: $1.000 por plataforma, o el precio especial de 3 si conviene más
+export const finalComboDiscount = (selected, promo) => {
+  if (selected.length < 2) return 0;
+  const normal = 1000 * selected.length;
+  if (!(promo?.comboPrecio > 0) || selected.length !== 3 || !selected.every((p) => promo.comboPlataformas.includes(promoName(p.nombre)))) return normal;
+  const sum = selected.reduce((t, p) => t + getSalePrice(p, 'Final', false, promo), 0);
+  return Math.max(sum - promo.comboPrecio, normal);
+};
+
+export function getSalePrice(p, segment, useDistributorPrice = false, promo = null) {
   if (!p) return 0;
   if (segment === 'Distribuidor') return p.precioVentaDistribuidor || 0;
   if (segment === 'Final') {
     if (useDistributorPrice && p.precioVentaDistribuidor > 0) return p.precioVentaDistribuidor;
-    return Math.max((p.precioVentaFinal || 0) - (promo ? promoDiscount(p) : 0), 0);
+    return Math.max((p.precioVentaFinal || 0) - promoDiscount(p, promo), 0);
   }
   return p.precioVentaFinal || p.precioVentaDistribuidor || 0;
 }

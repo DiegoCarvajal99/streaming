@@ -11,7 +11,7 @@ import 'dayjs/locale/es';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { TrendingUp, Trophy, AlertTriangle, Wallet, Users, DollarSign, ShoppingCart, Calendar, ArrowUpRight, ArrowDownRight, Activity, Percent, Zap, Clock, MessageCircle, CheckCircle2, RefreshCw, X, ChevronDown, PlusCircle, Trash2, LayoutDashboard, MoreHorizontal, Filter } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { normalizePlatforms, findPlatform, isAvailableForSegment, getSalePrice } from '../utils/platformUtils';
+import { normalizePlatforms, findPlatform, isAvailableForSegment, getSalePrice, finalComboDiscount } from '../utils/platformUtils';
 import PromoToggle from '../components/PromoToggle';
 import { buildPurchases, pointsForDay, hasEnded } from '../utils/contestUtils';
 import { computeWeeklyDebt } from '../utils/debtUtils';
@@ -261,7 +261,7 @@ export default function Dashboard() {
 
     let discount = 0;
     if (formData.tipoCliente === 'Final' && count >= 2) {
-      discount = 1000 * count;
+      discount = finalComboDiscount(items.map((it) => findPlatform(platforms, it.plataformaId)).filter(Boolean), formData.promo);
     } else if (formData.tipoCliente === 'Distribuidor' && count >= 2 && sumCpra >= 10000) {
       if (count === 2) discount = 500;
       else if (count === 3) discount = 1000;
@@ -326,7 +326,7 @@ export default function Dashboard() {
     try {
       const { discount } = calculateTotals();
       const count = formData.items.length;
-      const discountPerItem = count > 0 ? Math.floor(discount / count) : 0;
+      const discountPerItem = count > 0 ? discount / count : 0;
       const comboId = `COMBO-${Date.now()}`;
       
       const actualTime = dayjs();
@@ -363,7 +363,7 @@ export default function Dashboard() {
           ganancia: vtaFinal - cpraFinal,
           mesRegistro: finalExpiry.format('MMMM YYYY'),
           estado: 'Activo',
-          promo: !!formData.promo,
+          promo: formData.promo || null,
           comboId: count > 1 ? comboId : null
         };
 
