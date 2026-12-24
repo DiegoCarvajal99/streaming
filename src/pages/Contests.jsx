@@ -81,6 +81,16 @@ export default function Contests() {
     });
   }, [now, contests, loading, sales, platforms]);
 
+  // Fija en 447 los puntos actuales de diciembre (una sola vez); las compras nuevas siguen sumando
+  useEffect(() => {
+    const c = contests.find((x) => x.id === 'diciembre-2026');
+    if (!c || c.finalizado || c.ajustePuntos !== undefined || platforms.length === 0) return;
+    const patch = { ajustePuntos: 447 - buildPurchases(sales, platforms, c).totalPuntos };
+    updateDoc(doc(db, 'concursos', c.id), patch)
+      .then(() => setContests((prev) => prev.map((x) => (x.id === c.id ? { ...x, ...patch } : x))))
+      .catch((e) => console.error(e));
+  }, [contests, sales, platforms]);
+
   const computed = useMemo(() => {
     const map = {};
     contests.forEach((c) => {
@@ -141,7 +151,7 @@ export default function Contests() {
 
   const confirmReactivate = async (restart) => {
     const c = reactivateTarget;
-    const patch = restart ? { activo: true, reiniciadoDesde: dayjs().toISOString() } : { activo: true };
+    const patch = restart ? { activo: true, reiniciadoDesde: dayjs().toISOString(), ajustePuntos: 0 } : { activo: true };
     await updateDoc(doc(db, 'concursos', c.id), patch);
     setContests((prev) => prev.map((x) => (x.id === c.id ? { ...x, ...patch } : x)));
     setReactivateTarget(null);

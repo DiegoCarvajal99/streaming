@@ -51,9 +51,11 @@ export function buildPurchases(sales, platforms, c) {
   });
   rows.sort((a, b) => b.fecha.valueOf() - a.fecha.valueOf());
   const totalCost = rows.reduce((a, r) => a + r.cost, 0);
-  const totalPuntos = c.modo === 'acumulado'
+  const calculados = c.modo === 'acumulado'
     ? Math.floor(totalCost / montoPorPunto) * pts
     : rows.reduce((a, r) => a + r.puntos, 0);
+  // ajustePuntos: corrección manual para igualar el conteo real del proveedor
+  const totalPuntos = calculados + (Number(c.ajustePuntos) || 0);
   return { rows, totalCost, totalPuntos };
 }
 
@@ -61,6 +63,7 @@ export function buildPurchases(sales, platforms, c) {
 export function pointsForDay(sales, platforms, c, day) {
   const d = dayjs(day).startOf('day');
   if (d.isBefore(dayjs(c.fechaInicio).startOf('day')) || d.isAfter(dayjs(c.fechaFin).startOf('day'))) return 0;
+  c = { ...c, ajustePuntos: 0 }; // el ajuste no pertenece a ningún día
   const upTo = buildPurchases(sales, platforms, { ...c, fechaFin: d.format('YYYY-MM-DD') }).totalPuntos;
   const prevDay = d.subtract(1, 'day');
   const before = prevDay.isBefore(dayjs(c.fechaInicio).startOf('day'))
