@@ -14,9 +14,7 @@ export default function PromoToggle({ form, setForm }) {
       <input type="checkbox" className="w-5 h-5 accent-amber-500" checked={!!form.promo} onChange={(e) => setForm({ ...form, promo: e.target.checked ? actual : null })} />
       <span>
         Aplicar {promo.nombre}
-        {promo.descuento > 0 && ` · -$${formatMoney(promo.descuento)} en ${promo.plataformas.join(', ')}`}
-        {promo.adicionalDistribuidor && ' · 3ra en adelante a precio distribuidor'}
-        {promo.comboPrecio > 0 && ` · 3 por $${formatMoney(promo.comboPrecio)} (${promo.comboPlataformas.join(', ')})`}
+        {` · premium + básica $${formatMoney(promo.precioPremiumBasica)} · 2 premium $${formatMoney(promo.precio2Premium)} · adicional a precio distribuidor`}
       </span>
     </label>
   );

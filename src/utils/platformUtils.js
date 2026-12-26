@@ -84,37 +84,43 @@ export function isAvailableForSegment(p, segment) {
 // Promo para clientes finales: solo se aplica si se marca en la venta. Se edita en la sección Promoción.
 export const DEFAULT_PROMO = {
   nombre: 'Promo Navidad', desde: '2026-12-24', hasta: '2026-12-31',
-  descuento: 2000, plataformas: ['NETFLIX TV', 'DISNEY PREMIUM', 'SPOTIFY PREMIUM', 'YOUTUBE PREMIUM'],
-  comboPrecio: 16000, comboPlataformas: ['MAX', 'PRIME VIDEO', 'VIX', 'CRUNCHYROLL'],
-  adicionalDistribuidor: true
+  descuento: 2000, premium: ['NETFLIX TV', 'DISNEY PREMIUM', 'SPOTIFY PREMIUM', 'YOUTUBE PREMIUM'],
+  comboPlataformas: ['MAX', 'PRIME VIDEO', 'VIX', 'CRUNCHYROLL'],
+  precio2Premium: 24000, precioPremiumBasica: 18000, precio2Basicas: 12000, comboPrecio: 16000
 };
-// Las ventas guardadas con promo: true son anteriores al combo de 3
-export const restorePromo = (v) => (v === true ? { ...DEFAULT_PROMO, comboPrecio: 0 } : v || null);
+export const restorePromo = (v) => (v ? { ...DEFAULT_PROMO, ...(v === true ? {} : v) } : null);
 
 export const promoName = (nombre) => (nombre || '').trim().toUpperCase();
 
 export const isPromoDate = (promo, fecha) => fecha >= promo.desde && fecha <= promo.hasta;
 
 const promoDiscount = (p, promo) =>
-  promo && promo.plataformas.includes(promoName(p.nombre)) ? promo.descuento : 0;
+  promo && promo.premium.includes(promoName(p.nombre)) ? promo.descuento : 0;
 
-// Descuento de combo para cliente final: siempre el que más le convenga entre
-// $1.000 por plataforma, el precio especial de 3 y "adicionales a precio distribuidor" (desde la 3ra)
+// Plataformas que forman el combo de precio fijo ([] si no hay ninguno)
+const comboBase = (selected, promo) => {
+  const premium = selected.filter((p) => promo.premium.includes(promoName(p.nombre)));
+  const basicas = selected.filter((p) => promo.comboPlataformas.includes(promoName(p.nombre)));
+  if (premium.length >= 2) return [premium.slice(0, 2), promo.precio2Premium];
+  if (premium.length && basicas.length) return [[premium[0], basicas[0]], promo.precioPremiumBasica];
+  if (basicas.length >= 3 && promo.comboPrecio > 0) return [basicas.slice(0, 3), promo.comboPrecio];
+  if (basicas.length >= 2) return [basicas.slice(0, 2), promo.precio2Basicas];
+  return [[], 0];
+};
+
+// Descuento de combo para cliente final: $1.000 por plataforma. Con promo: precio fijo por tipo
+// y cada plataforma adicional a precio distribuidor, sin cobrar nunca más que sin promo
 export const finalComboDiscount = (selected, promo) => {
   if (selected.length < 2) return 0;
-  let discount = 1000 * selected.length;
-  if (!promo) return discount;
-  const priced = selected.map((p) => ({ p, price: getSalePrice(p, 'Final', false, promo) })).sort((a, b) => b.price - a.price);
-  const sum = priced.reduce((t, x) => t + x.price, 0);
-  if (promo.comboPrecio > 0 && selected.length === 3 && selected.every((p) => promo.comboPlataformas.includes(promoName(p.nombre)))) {
-    discount = Math.max(discount, sum - promo.comboPrecio);
+  if (!promo) return 1000 * selected.length;
+  const sum = selected.reduce((t, p) => t + getSalePrice(p, 'Final', false, promo), 0);
+  let total = selected.reduce((t, p) => t + p.precioVentaFinal - 1000, 0);
+  const [base, price] = comboBase(selected, promo);
+  if (base.length) {
+    const extras = selected.filter((p) => !base.includes(p));
+    total = Math.min(total, extras.reduce((t, p) => t + (p.precioVentaDistribuidor || p.precioVentaFinal), price));
   }
-  if (promo.adicionalDistribuidor && selected.length >= 3) {
-    // las 2 más caras pagan como combo de 2; el resto, precio distribuidor
-    const total = priced.reduce((t, { p, price }, i) => t + (i < 2 ? price : p.precioVentaDistribuidor || price), -2000);
-    discount = Math.max(discount, sum - total);
-  }
-  return discount;
+  return sum - total;
 };
 
 export function getSalePrice(p, segment, useDistributorPrice = false, promo = null) {
