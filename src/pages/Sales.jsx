@@ -576,7 +576,7 @@ export default function Sales() {
         }
 
         const original = sales.find(s => s.id === item.originalId);
-        const conGarantia = original?.garantias?.length && base.isSame(original.fechaCompra, 'day');
+        const conGarantia = (original?.garantia || original?.garantias?.length) && base.isSame(original.fechaCompra, 'day');
         const newExpiry = conGarantia ? dayjs(original.fechaVencimiento) : base.add(platform.vigenciaDias, 'day');
         const payload = {
           cliente: editFormData.cliente,
@@ -589,7 +589,7 @@ export default function Sales() {
           fechaCompra: base.toISOString(),
           fechaVencimiento: newExpiry.toISOString(),
           mesRegistro: newExpiry.format('MMMM YYYY'),
-          ganancia: vtaFinal - cpraFinal,
+          ganancia: original?.garantia ? 0 : vtaFinal - cpraFinal,
           estado: 'Activo',
           comboId: count > 1 ? comboId : null,
           promo: editFormData.promo || null
@@ -731,7 +731,7 @@ export default function Sales() {
             <p className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Premium Dashboard v3.0</p>
           </div>
         </div>
-        {isGarantiaOpen && <GarantiaModal sales={sales} onClose={() => setIsGarantiaOpen(false)} onSaved={() => { setIsGarantiaOpen(false); fetchData(); }} />}
+        {isGarantiaOpen && <GarantiaModal sales={sales} platforms={platforms} distributors={distribuidores} clients={clients} onClose={() => setIsGarantiaOpen(false)} onSaved={() => { setIsGarantiaOpen(false); fetchData(); }} />}
         <button onClick={() => setIsGarantiaOpen(true)} className="bg-sky-600/10 hover:bg-sky-600 text-sky-300 hover:text-white border border-sky-500/20 font-black py-5 px-8 rounded-[30px] uppercase text-[11px] tracking-widest leading-none md:ml-auto">
           Garantía
         </button>
@@ -861,7 +861,7 @@ export default function Sales() {
                     </td>
                     <td className="px-4 py-5">
                       <span className="font-black text-sm text-slate-300 uppercase tracking-tighter">{(sale.perfil || 'N/A').toUpperCase()}</span>
-                      {sale.garantias?.length > 0 && <span title={sale.garantias.map((g) => `${dayjs(g.fecha).format('DD/MM/YYYY')} · antes perfil ${g.perfilAnterior || 'S/N'}, vencía ${dayjs(g.vencimientoAnterior).format('DD/MM/YYYY')}${g.nota ? ' · ' + g.nota : ''}`).join('\n')} className="ml-2 px-2 py-0.5 rounded-md text-[8px] font-black uppercase bg-sky-500/10 text-sky-400 border border-sky-500/20">Garantía</span>}
+                      {(sale.garantia || sale.garantias?.length > 0) && <span title={(sale.garantias || []).map((g) => `${dayjs(g.fecha).format('DD/MM/YYYY')} · antes perfil ${g.perfilAnterior || 'S/N'}, vencía ${dayjs(g.vencimientoAnterior).format('DD/MM/YYYY')}${g.nota ? ' · ' + g.nota : ''}`).join('\n')} className="ml-2 px-2 py-0.5 rounded-md text-[8px] font-black uppercase bg-sky-500/10 text-sky-400 border border-sky-500/20">Garantía</span>}
                     </td>
                     <td className="px-4 py-5">
                       <span className="text-[11px] font-black text-slate-300 uppercase tracking-tighter whitespace-nowrap">{dayjs(sale.fechaCompra).format('DD MMM YYYY')}</span>
@@ -994,7 +994,7 @@ export default function Sales() {
                       {sale.estado === 'Renovado' ? 'RENOVADO' : isExpired ? 'VENCIDO' : isToday ? 'HOY' : 'ACTIVO'}
                     </span>
                   </div>
-                  <p className="text-[9px] font-bold text-slate-500 truncate mt-1">PERFIL: <span className="text-slate-300">{(sale.perfil || 'S/N').toUpperCase()}</span>{sale.garantias?.length > 0 && <span title={sale.garantias.map((g) => `${dayjs(g.fecha).format('DD/MM/YYYY')} · antes perfil ${g.perfilAnterior || 'S/N'}, vencía ${dayjs(g.vencimientoAnterior).format('DD/MM/YYYY')}${g.nota ? ' · ' + g.nota : ''}`).join('\n')} className="ml-2 px-2 py-0.5 rounded-md text-[8px] font-black uppercase bg-sky-500/10 text-sky-400 border border-sky-500/20">Garantía</span>}</p>
+                  <p className="text-[9px] font-bold text-slate-500 truncate mt-1">PERFIL: <span className="text-slate-300">{(sale.perfil || 'S/N').toUpperCase()}</span>{(sale.garantia || sale.garantias?.length > 0) && <span title={(sale.garantias || []).map((g) => `${dayjs(g.fecha).format('DD/MM/YYYY')} · antes perfil ${g.perfilAnterior || 'S/N'}, vencía ${dayjs(g.vencimientoAnterior).format('DD/MM/YYYY')}${g.nota ? ' · ' + g.nota : ''}`).join('\n')} className="ml-2 px-2 py-0.5 rounded-md text-[8px] font-black uppercase bg-sky-500/10 text-sky-400 border border-sky-500/20">Garantía</span>}</p>
                 </div>
 
                 {/* Metrics & Actions */}

@@ -22,6 +22,7 @@ export function computeWeeklyDebt(sales, platforms, payments, now = dayjs()) {
 
   const groups = new Map();
   sales.forEach((s) => {
+    if (s.garantia) return; // reposición del proveedor: no se debe
     const d = parseDate(s.fechaCompra || s.fechaVenta);
     if (!d.isValid() || d.isBefore(trackingStart) || !d.isBefore(end)) return;
     if (paidIds.has(s.id)) return;
