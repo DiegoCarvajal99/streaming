@@ -12,6 +12,7 @@ import DatePicker from '../components/DatePicker';
 import 'dayjs/locale/es';
 import { normalizePlatforms, findPlatform, isAvailableForSegment, getSalePrice, formatMoney, finalComboDiscount, restorePromo } from '../utils/platformUtils';
 import PromoToggle from '../components/PromoToggle';
+import GarantiaModal from '../components/GarantiaModal';
 
 dayjs.locale('es');
 
@@ -21,6 +22,7 @@ export default function Sales() {
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isGarantiaOpen, setIsGarantiaOpen] = useState(false);
   const [editingSale, setEditingSale] = useState(null);
   
   const MESES_FULL = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -394,7 +396,6 @@ export default function Sales() {
       fechaVenta: dayjs(sale.fechaCompra).format('YYYY-MM-DD'),
       hacerDescuento: false,
       promo: restorePromo(sale.promo),
-      garantia: !!sale.garantia,
       items
     });
     setEditPlatSearchTerms(siblings.map(s => s.plataformaNombre));
@@ -486,8 +487,7 @@ export default function Sales() {
           tipoCliente: formData.tipoCliente,
           fechaCompra: base.toISOString(),          // ← usa la fecha del formulario
           fechaVencimiento: finalExpiry.toISOString(),
-          ganancia: formData.garantia ? 0 : vtaFinal - cpraFinal,
-          garantia: !!formData.garantia,
+          ganancia: vtaFinal - cpraFinal,
           mesRegistro: finalExpiry.format('MMMM YYYY'),
           estado: 'Activo',
           comboId: count > 1 ? comboId : null,
@@ -575,7 +575,9 @@ export default function Sales() {
           if (sumCompra >= 10000) cpraFinal = cpraBase - discountPerItem;
         }
 
-        const newExpiry = base.add(platform.vigenciaDias, 'day');
+        const original = sales.find(s => s.id === item.originalId);
+        const conGarantia = original?.garantias?.length && base.isSame(original.fechaCompra, 'day');
+        const newExpiry = conGarantia ? dayjs(original.fechaVencimiento) : base.add(platform.vigenciaDias, 'day');
         const payload = {
           cliente: editFormData.cliente,
           contacto: editFormData.contacto,
@@ -587,8 +589,7 @@ export default function Sales() {
           fechaCompra: base.toISOString(),
           fechaVencimiento: newExpiry.toISOString(),
           mesRegistro: newExpiry.format('MMMM YYYY'),
-          ganancia: editFormData.garantia ? 0 : vtaFinal - cpraFinal,
-          garantia: !!editFormData.garantia,
+          ganancia: vtaFinal - cpraFinal,
           estado: 'Activo',
           comboId: count > 1 ? comboId : null,
           promo: editFormData.promo || null
@@ -730,6 +731,10 @@ export default function Sales() {
             <p className="text-slate-500 font-bold uppercase text-[10px] tracking-widest">Premium Dashboard v3.0</p>
           </div>
         </div>
+        {isGarantiaOpen && <GarantiaModal sales={sales} onClose={() => setIsGarantiaOpen(false)} onSaved={() => { setIsGarantiaOpen(false); fetchData(); }} />}
+        <button onClick={() => setIsGarantiaOpen(true)} className="bg-sky-600/10 hover:bg-sky-600 text-sky-300 hover:text-white border border-sky-500/20 font-black py-5 px-8 rounded-[30px] uppercase text-[11px] tracking-widest leading-none md:ml-auto">
+          Garantía
+        </button>
         <button onClick={handleOpenModal} className="flex items-center gap-3 bg-indigo-600 hover:bg-indigo-500 text-white font-black py-5 px-10 rounded-[30px] shadow-2xl shadow-indigo-500/20 transition-all active:scale-95 uppercase text-[11px] tracking-widest leading-none">
           <PlusCircle size={20} /> Registrar Venta
         </button>
@@ -856,6 +861,7 @@ export default function Sales() {
                     </td>
                     <td className="px-4 py-5">
                       <span className="font-black text-sm text-slate-300 uppercase tracking-tighter">{(sale.perfil || 'N/A').toUpperCase()}</span>
+                      {sale.garantias?.length > 0 && <span title={sale.garantias.map((g) => `${dayjs(g.fecha).format('DD/MM/YYYY')} · antes perfil ${g.perfilAnterior || 'S/N'}, vencía ${dayjs(g.vencimientoAnterior).format('DD/MM/YYYY')}${g.nota ? ' · ' + g.nota : ''}`).join('\n')} className="ml-2 px-2 py-0.5 rounded-md text-[8px] font-black uppercase bg-sky-500/10 text-sky-400 border border-sky-500/20">Garantía</span>}
                     </td>
                     <td className="px-4 py-5">
                       <span className="text-[11px] font-black text-slate-300 uppercase tracking-tighter whitespace-nowrap">{dayjs(sale.fechaCompra).format('DD MMM YYYY')}</span>
@@ -988,7 +994,7 @@ export default function Sales() {
                       {sale.estado === 'Renovado' ? 'RENOVADO' : isExpired ? 'VENCIDO' : isToday ? 'HOY' : 'ACTIVO'}
                     </span>
                   </div>
-                  <p className="text-[9px] font-bold text-slate-500 truncate mt-1">PERFIL: <span className="text-slate-300">{(sale.perfil || 'S/N').toUpperCase()}</span></p>
+                  <p className="text-[9px] font-bold text-slate-500 truncate mt-1">PERFIL: <span className="text-slate-300">{(sale.perfil || 'S/N').toUpperCase()}</span>{sale.garantias?.length > 0 && <span title={sale.garantias.map((g) => `${dayjs(g.fecha).format('DD/MM/YYYY')} · antes perfil ${g.perfilAnterior || 'S/N'}, vencía ${dayjs(g.vencimientoAnterior).format('DD/MM/YYYY')}${g.nota ? ' · ' + g.nota : ''}`).join('\n')} className="ml-2 px-2 py-0.5 rounded-md text-[8px] font-black uppercase bg-sky-500/10 text-sky-400 border border-sky-500/20">Garantía</span>}</p>
                 </div>
 
                 {/* Metrics & Actions */}
@@ -1348,17 +1354,12 @@ export default function Sales() {
                 </div>
               </div>
 
-              <label className="flex items-center gap-3 cursor-pointer text-[10px] font-black uppercase text-sky-400 tracking-widest">
-                <input type="checkbox" className="w-5 h-5 accent-sky-500" checked={!!formData.garantia} onChange={(e) => setFormData({ ...formData, garantia: e.target.checked })} />
-                Garantía del proveedor (no suma puntos, deuda ni ganancia)
-              </label>
-
               <PromoToggle form={formData} setForm={setFormData} />
 
               {/* RESUMEN DE PRECIOS */}
               {(() => {
                 const { sumVenta, discount, finalVenta, totalGanancia } = calculateTotals();
-                if (sumVenta === 0 || formData.garantia) return null;
+                if (sumVenta === 0) return null;
                 return (
                   <div className="bg-indigo-600/5 border border-indigo-500/20 p-8 rounded-[40px] space-y-6 animate-in slide-in-from-bottom-4">
                     <div className="flex justify-between items-center pb-4 border-b border-indigo-500/10">
@@ -1606,17 +1607,12 @@ export default function Sales() {
                 </div>
               </div>
 
-              <label className="flex items-center gap-3 cursor-pointer text-[10px] font-black uppercase text-sky-400 tracking-widest">
-                <input type="checkbox" className="w-5 h-5 accent-sky-500" checked={!!editFormData.garantia} onChange={(e) => setEditFormData({ ...editFormData, garantia: e.target.checked })} />
-                Garantía del proveedor (no suma puntos, deuda ni ganancia)
-              </label>
-
               <PromoToggle form={editFormData} setForm={setEditFormData} />
 
               {/* Resumen de precios */}
               {(() => {
                 const { sumVenta, discount, finalVenta, totalGanancia } = calculateEditTotals();
-                if (sumVenta === 0 || editFormData.garantia) return null;
+                if (sumVenta === 0) return null;
                 return (
                   <div className="bg-indigo-600/5 border border-indigo-500/20 p-8 rounded-[40px] space-y-6 animate-in slide-in-from-bottom-4">
                     <div className="flex justify-between items-center pb-4 border-b border-indigo-500/10">

@@ -22,7 +22,6 @@ export function buildPurchases(sales, platforms, c) {
   const end = endExclusive(c);
   const groups = new Map();
   sales.forEach((s) => {
-    if (s.garantia) return; // reposición del proveedor: no se pagó
     const d = parseDate(s.fechaCompra || s.fechaVenta);
     if (!d.isValid() || d.isBefore(start) || !d.isBefore(end)) return;
     const key = s.comboId || s.id;
