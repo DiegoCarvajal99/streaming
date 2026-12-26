@@ -59,6 +59,12 @@ export default function PriceImageGenerator({ isOpen, onClose, platforms }) {
         width: 800,
         height: catalogRef.current.scrollHeight, // Force full height
         onclone: (clonedDoc) => {
+          // html2canvas vuelve a descargar el CSS; tras un despliegue ese archivo ya no existe, así que se copia el ya cargado
+          const style = clonedDoc.createElement('style');
+          style.textContent = [...document.styleSheets].map((sheet) => {
+            try { return [...sheet.cssRules].map((r) => r.cssText).join('\n'); } catch { return ''; } // hojas de otro dominio
+          }).join('\n');
+          clonedDoc.head.appendChild(style);
           const clonedElement = clonedDoc.querySelector('[data-ref-id="catalog-image"]');
           if (clonedElement) {
             // Remove transform and centering that might interfere
