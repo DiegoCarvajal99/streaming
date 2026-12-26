@@ -523,7 +523,7 @@ export default function Dashboard() {
     const combos = {};
     const standaloneSales = [];
     
-    todaySales.forEach(s => {
+    todaySales.filter(s => !s.garantia).forEach(s => {
       if (s.comboId) {
         if (!combos[s.comboId]) combos[s.comboId] = [];
         combos[s.comboId].push(s);

@@ -394,6 +394,7 @@ export default function Sales() {
       fechaVenta: dayjs(sale.fechaCompra).format('YYYY-MM-DD'),
       hacerDescuento: false,
       promo: restorePromo(sale.promo),
+      garantia: !!sale.garantia,
       items
     });
     setEditPlatSearchTerms(siblings.map(s => s.plataformaNombre));
@@ -485,7 +486,8 @@ export default function Sales() {
           tipoCliente: formData.tipoCliente,
           fechaCompra: base.toISOString(),          // ← usa la fecha del formulario
           fechaVencimiento: finalExpiry.toISOString(),
-          ganancia: vtaFinal - cpraFinal,
+          ganancia: formData.garantia ? 0 : vtaFinal - cpraFinal,
+          garantia: !!formData.garantia,
           mesRegistro: finalExpiry.format('MMMM YYYY'),
           estado: 'Activo',
           comboId: count > 1 ? comboId : null,
@@ -585,7 +587,8 @@ export default function Sales() {
           fechaCompra: base.toISOString(),
           fechaVencimiento: newExpiry.toISOString(),
           mesRegistro: newExpiry.format('MMMM YYYY'),
-          ganancia: vtaFinal - cpraFinal,
+          ganancia: editFormData.garantia ? 0 : vtaFinal - cpraFinal,
+          garantia: !!editFormData.garantia,
           estado: 'Activo',
           comboId: count > 1 ? comboId : null,
           promo: editFormData.promo || null
@@ -1345,12 +1348,17 @@ export default function Sales() {
                 </div>
               </div>
 
+              <label className="flex items-center gap-3 cursor-pointer text-[10px] font-black uppercase text-sky-400 tracking-widest">
+                <input type="checkbox" className="w-5 h-5 accent-sky-500" checked={!!formData.garantia} onChange={(e) => setFormData({ ...formData, garantia: e.target.checked })} />
+                Garantía del proveedor (no suma puntos, deuda ni ganancia)
+              </label>
+
               <PromoToggle form={formData} setForm={setFormData} />
 
               {/* RESUMEN DE PRECIOS */}
               {(() => {
                 const { sumVenta, discount, finalVenta, totalGanancia } = calculateTotals();
-                if (sumVenta === 0) return null;
+                if (sumVenta === 0 || formData.garantia) return null;
                 return (
                   <div className="bg-indigo-600/5 border border-indigo-500/20 p-8 rounded-[40px] space-y-6 animate-in slide-in-from-bottom-4">
                     <div className="flex justify-between items-center pb-4 border-b border-indigo-500/10">
@@ -1598,12 +1606,17 @@ export default function Sales() {
                 </div>
               </div>
 
+              <label className="flex items-center gap-3 cursor-pointer text-[10px] font-black uppercase text-sky-400 tracking-widest">
+                <input type="checkbox" className="w-5 h-5 accent-sky-500" checked={!!editFormData.garantia} onChange={(e) => setEditFormData({ ...editFormData, garantia: e.target.checked })} />
+                Garantía del proveedor (no suma puntos, deuda ni ganancia)
+              </label>
+
               <PromoToggle form={editFormData} setForm={setEditFormData} />
 
               {/* Resumen de precios */}
               {(() => {
                 const { sumVenta, discount, finalVenta, totalGanancia } = calculateEditTotals();
-                if (sumVenta === 0) return null;
+                if (sumVenta === 0 || editFormData.garantia) return null;
                 return (
                   <div className="bg-indigo-600/5 border border-indigo-500/20 p-8 rounded-[40px] space-y-6 animate-in slide-in-from-bottom-4">
                     <div className="flex justify-between items-center pb-4 border-b border-indigo-500/10">
