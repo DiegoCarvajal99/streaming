@@ -40,7 +40,7 @@ React + Vite + Tailwind 4 + Firestore. Se despliega en Vercel al hacer push a `m
 - Las ventas viven en `ventas`; `estado` es `Activo` o `Renovado`; un combo comparte `comboId`.
 - `garantia: true` (cuenta repuesta no registrada): ganancia 0, sin puntos ni deuda.
 - Garantía de una cuenta registrada: se actualiza la misma venta y se guarda en `garantias[]`.
-- Descuento combo cliente final: $1.000 por plataforma, o precio especial de 3 si la promo está marcada.
+- Descuento combo cliente final: $1.000 por plataforma, con la promo marcada, desde la 3ra plataforma se cobra precio distribuidor, o el precio especial de 3 si conviene más.
 - La promo es opcional (casilla) y se edita en la sección Promoción.
 - Hay dos formularios de venta/renovación: `Sales.jsx` y `Dashboard.jsx`. Un cambio de precios va en ambos.
 

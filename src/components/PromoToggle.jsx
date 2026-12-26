@@ -15,6 +15,7 @@ export default function PromoToggle({ form, setForm }) {
       <span>
         Aplicar {promo.nombre}
         {promo.descuento > 0 && ` · -$${formatMoney(promo.descuento)} en ${promo.plataformas.join(', ')}`}
+        {promo.adicionalDistribuidor && ' · 3ra en adelante a precio distribuidor'}
         {promo.comboPrecio > 0 && ` · 3 por $${formatMoney(promo.comboPrecio)} (${promo.comboPlataformas.join(', ')})`}
       </span>
     </label>

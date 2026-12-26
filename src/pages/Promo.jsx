@@ -72,6 +72,10 @@ export default function Promo() {
         <input type="number" min="0" value={form.descuento} onChange={(e) => set({ descuento: e.target.value })} className={INPUT} />
       </label>
       {checklist('plataformas', 'Plataformas con descuento')}
+      <label className="flex items-center gap-3 cursor-pointer">
+        <input type="checkbox" className="w-5 h-5 accent-amber-500" checked={!!form.adicionalDistribuidor} onChange={(e) => set({ adicionalDistribuidor: e.target.checked })} />
+        <span className={LABEL}>Desde la 3ra plataforma, cobrar precio distribuidor</span>
+      </label>
       <label className="block space-y-2">
         <span className={LABEL}>Precio del combo de 3 ($, 0 = sin combo especial)</span>
         <input type="number" min="0" value={form.comboPrecio} onChange={(e) => set({ comboPrecio: e.target.value })} className={INPUT} />

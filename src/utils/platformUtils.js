@@ -85,7 +85,8 @@ export function isAvailableForSegment(p, segment) {
 export const DEFAULT_PROMO = {
   nombre: 'Promo Navidad', desde: '2026-12-24', hasta: '2026-12-31',
   descuento: 2000, plataformas: ['NETFLIX TV', 'DISNEY PREMIUM', 'SPOTIFY PREMIUM', 'YOUTUBE PREMIUM'],
-  comboPrecio: 16000, comboPlataformas: ['MAX', 'PRIME VIDEO', 'VIX', 'CRUNCHYROLL']
+  comboPrecio: 16000, comboPlataformas: ['MAX', 'PRIME VIDEO', 'VIX', 'CRUNCHYROLL'],
+  adicionalDistribuidor: true
 };
 // Las ventas guardadas con promo: true son anteriores al combo de 3
 export const restorePromo = (v) => (v === true ? { ...DEFAULT_PROMO, comboPrecio: 0 } : v || null);
@@ -97,13 +98,23 @@ export const isPromoDate = (promo, fecha) => fecha >= promo.desde && fecha <= pr
 const promoDiscount = (p, promo) =>
   promo && promo.plataformas.includes(promoName(p.nombre)) ? promo.descuento : 0;
 
-// Descuento de combo para cliente final: $1.000 por plataforma, o el precio especial de 3 si conviene más
+// Descuento de combo para cliente final: siempre el que más le convenga entre
+// $1.000 por plataforma, el precio especial de 3 y "adicionales a precio distribuidor" (desde la 3ra)
 export const finalComboDiscount = (selected, promo) => {
   if (selected.length < 2) return 0;
-  const normal = 1000 * selected.length;
-  if (!(promo?.comboPrecio > 0) || selected.length !== 3 || !selected.every((p) => promo.comboPlataformas.includes(promoName(p.nombre)))) return normal;
-  const sum = selected.reduce((t, p) => t + getSalePrice(p, 'Final', false, promo), 0);
-  return Math.max(sum - promo.comboPrecio, normal);
+  let discount = 1000 * selected.length;
+  if (!promo) return discount;
+  const priced = selected.map((p) => ({ p, price: getSalePrice(p, 'Final', false, promo) })).sort((a, b) => b.price - a.price);
+  const sum = priced.reduce((t, x) => t + x.price, 0);
+  if (promo.comboPrecio > 0 && selected.length === 3 && selected.every((p) => promo.comboPlataformas.includes(promoName(p.nombre)))) {
+    discount = Math.max(discount, sum - promo.comboPrecio);
+  }
+  if (promo.adicionalDistribuidor && selected.length >= 3) {
+    // las 2 más caras pagan como combo de 2; el resto, precio distribuidor
+    const total = priced.reduce((t, { p, price }, i) => t + (i < 2 ? price : p.precioVentaDistribuidor || price), -2000);
+    discount = Math.max(discount, sum - total);
+  }
+  return discount;
 };
 
 export function getSalePrice(p, segment, useDistributorPrice = false, promo = null) {
