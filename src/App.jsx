@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Link, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, Navigate, useLocation } from 'react-router-dom';
 import { LayoutDashboard, Tv, Receipt, Menu, X, Users as UsersIcon, LogOut, ShieldCheck, User, Trophy, Percent } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -14,7 +14,27 @@ import Contests from './pages/Contests';
 import Promo from './pages/Promo';
 import Login from './pages/Login';
 
+// La pagina se monta de una vez (ya va cargando datos) y se muestra cuando termina el circulo
+function PageLoader({ children }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setReady(true), 400);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <>
+      {!ready && (
+        <div role="status" aria-label="Cargando" className="absolute inset-x-0 top-[40vh] flex justify-center">
+          <div className="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+        </div>
+      )}
+      <div className={ready ? 'page-in' : 'invisible'}>{children}</div>
+    </>
+  );
+}
+
 function AppContent() {
+  const { pathname } = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const { user, userMetadata, loading, logout } = useAuth();
@@ -143,7 +163,8 @@ function AppContent() {
           </div>
         </header>
         
-        <div className="flex-1 p-6 lg:p-10 overflow-auto">
+        <div className="relative flex-1 p-6 lg:p-10 overflow-auto">
+          <PageLoader key={pathname}>
           <Routes>
             <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/platforms" element={<ProtectedRoute><Platforms /></ProtectedRoute>} />
@@ -155,6 +176,7 @@ function AppContent() {
             <Route path="/users" element={<ProtectedRoute><Users /></ProtectedRoute>} />
             <Route path="/login" element={<Login />} />
           </Routes>
+          </PageLoader>
         </div>
       </main>
 

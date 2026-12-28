@@ -106,3 +106,16 @@ input::-webkit-inner-spin-button {
 input[type=number] {
   -moz-appearance: textfield;
 }
+
+/* ── Modales: abrir y cerrar; cambio de sección ───── */
+@keyframes fade { from { opacity: 0; } }
+
+.fixed.inset-0.flex { animation: fade 0.25s ease-out; }
+.fixed.inset-0.flex > :last-child { animation: modal-enter 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+.fixed.inset-0.flex.modal-out { animation: fade 0.2s ease-in reverse forwards; pointer-events: none; }
+.fixed.inset-0.flex.modal-out > :last-child { animation: modal-enter 0.2s ease-in reverse forwards; }
+.page-in { animation: fade 0.3s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fixed.inset-0.flex, .fixed.inset-0.flex > :last-child, .page-in { animation-duration: 0.01ms !important; }
+}
