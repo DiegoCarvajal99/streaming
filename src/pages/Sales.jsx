@@ -801,7 +801,7 @@ export default function Sales() {
       )}
 
       {/* DESKTOP TABLE VIEW */}
-      <div className="hidden lg:block bg-slate-900/40 rounded-[40px] border border-slate-800 shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
+      <div className="hidden xl:block bg-slate-900/40 rounded-[40px] border border-slate-800 shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
         <div className="overflow-visible">
           <table className="w-full border-separate border-spacing-y-2">
             <thead>
@@ -946,7 +946,7 @@ export default function Sales() {
       </div>
 
       {/* MOBILE RECORD CARDS VIEW (COMPACT SENIOR UI) */}
-      <div className="lg:hidden space-y-2">
+      <div className="xl:hidden space-y-2">
         {paginatedSales.map((sale) => {
           const today = dayjs().format('YYYY-MM-DD');
           const expiryDate = dayjs(sale.fechaVencimiento).format('YYYY-MM-DD');
@@ -1389,7 +1389,7 @@ export default function Sales() {
               <div className="flex gap-6 pt-10 mt-auto">
                 <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 py-5 bg-slate-800 hover:bg-slate-700 text-slate-400 font-black rounded-3xl transition-all uppercase text-[10px] tracking-widest">Descartar</button>
                 <button type="submit" disabled={loading} className="flex-1 py-5 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-3xl shadow-xl transition-all uppercase text-[10px] tracking-widest">
-                  {loading ? 'Procesando...' : 'Finalizar Registro'}
+                  {loading ? 'Guardando...' : 'Guardar'}
                 </button>
               </div>
             </form>
@@ -1666,7 +1666,7 @@ export default function Sales() {
         </div>
       )}
       {selectedSales.length > 0 && (
-        <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[80] bg-slate-900/80 backdrop-blur-xl border border-indigo-500/30 px-8 py-5 rounded-[30px] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)] flex items-center sm:gap-10 gap-6 animate-in slide-in-from-bottom-10 border-t border-t-white/5 max-w-[95vw] sm:max-w-none">
+        <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[80] bg-slate-900/80 backdrop-blur-xl border border-indigo-500/30 w-[92vw] sm:w-auto px-5 sm:px-8 py-5 rounded-[30px] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.5)] flex flex-col sm:flex-row items-center sm:gap-10 gap-3 animate-in slide-in-from-bottom-10 border-t border-t-white/5">
           <div className="flex flex-col shrink-0">
             <span className={`text-[11px] font-black uppercase tracking-[0.2em] transition-colors ${selectionStatus.isValid ? 'text-indigo-400' : 'text-amber-500'}`}>
               {selectedSales.length} {selectionStatus.isValid ? 'Seleccionados' : 'Incompatibles'}

@@ -1,6 +1,6 @@
 import { BrowserRouter as Router, Routes, Route, Link, Navigate } from 'react-router-dom';
 import { LayoutDashboard, Tv, Receipt, Menu, X, Users as UsersIcon, LogOut, ShieldCheck, User, Trophy, Percent } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 
@@ -18,6 +18,12 @@ function AppContent() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const { user, userMetadata, loading, logout } = useAuth();
+
+  // Con el menu abierto la pantalla de atras no se mueve
+  useEffect(() => {
+    document.documentElement.style.overflow = sidebarOpen ? 'hidden' : '';
+    return () => { document.documentElement.style.overflow = ''; };
+  }, [sidebarOpen]);
 
   const handleLogoutClick = () => {
     setIsLogoutModalOpen(true);
@@ -57,26 +63,23 @@ function AppContent() {
       {/* Mobile Sidebar Overlay */}
       {sidebarOpen && (
         <div 
-          className="fixed inset-0 bg-black/50 z-20 lg:hidden"
+          className="fixed inset-0 bg-black/50 z-20 touch-none lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       {/* Sidebar */}
-      <aside className={`fixed inset-y-0 left-0 w-64 bg-slate-900/40 backdrop-blur-xl border-r border-slate-800 p-6 transition-transform duration-300 z-30 lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="flex items-center justify-between mb-10">
+      <aside className={`fixed top-[61px] lg:top-0 bottom-0 left-0 w-64 flex flex-col overflow-y-auto overscroll-contain bg-slate-900/95 lg:bg-slate-900/40 backdrop-blur-xl border-r border-slate-800 p-6 transition-transform duration-300 z-30 lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="hidden lg:flex items-center mb-10">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-600/20">
               <ShieldCheck className="text-white" size={24} />
             </div>
             <h1 className="text-xl font-black italic tracking-tighter uppercase whitespace-nowrap">Grupoxua</h1>
           </div>
-          <button className="lg:hidden text-slate-400 hover:text-white" onClick={() => setSidebarOpen(false)}>
-            <X size={24} />
-          </button>
         </div>
 
-        <div className="flex flex-col h-[calc(100vh-140px)]">
+        <div className="flex flex-col flex-1">
           <nav className="space-y-2 flex-1">
             <Link to="/" onClick={() => setSidebarOpen(false)} className="flex items-center space-x-3 p-4 rounded-2xl hover:bg-slate-800 transition duration-200 group">
               <LayoutDashboard size={20} className="text-slate-500 group-hover:text-blue-400" />
@@ -129,10 +132,10 @@ function AppContent() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col min-h-screen lg:ml-64">
+      <main className="flex-1 min-w-0 flex flex-col min-h-screen lg:ml-64">
         <header className="sticky top-0 z-[40] bg-slate-900/80 backdrop-blur-md border-b border-slate-800 p-4 flex items-center lg:hidden">
-          <button className="text-slate-400 hover:text-white" onClick={() => setSidebarOpen(true)}>
-            <Menu size={24} />
+          <button className="text-slate-400 hover:text-white" aria-label={sidebarOpen ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)}>
+            {sidebarOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
           <div className="flex items-center gap-2 ml-4">
             <ShieldCheck className="text-indigo-500" size={20} />

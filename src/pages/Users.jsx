@@ -294,8 +294,8 @@ export default function Users() {
 
               <div className="flex gap-6 pt-4">
                 <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 py-5 bg-slate-800 hover:bg-slate-700 text-slate-400 font-black rounded-3xl transition-all uppercase text-[10px] tracking-widest active:scale-95">Descartar</button>
-                <button type="submit" disabled={status.type === 'loading'} className="flex-1 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-3xl shadow-xl transition-all uppercase text-[10px] tracking-widest flex items-center justify-center gap-2 active:scale-95">
-                  <Check size={18} />
+                <button type="submit" disabled={status.type === 'loading'} className="flex-1 px-4 py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-3xl shadow-xl transition-all uppercase text-[10px] tracking-widest flex items-center justify-center gap-2 active:scale-95">
+                  <Check size={18} className="hidden sm:block" />
                   {status.type === 'loading' ? 'Guardando...' : editingUser ? 'Actualizar Ficha' : 'Generar Acceso'}
                 </button>
               </div>

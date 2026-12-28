@@ -69,7 +69,7 @@ export default function Distributors() {
     <div className="space-y-10 animate-in fade-in slide-in-from-bottom-6 duration-1000">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6">
         <div className="space-y-1">
-          <h2 className="text-5xl font-black tracking-tighter text-white italic uppercase bg-gradient-to-r from-blue-400 to-indigo-500 bg-clip-text text-transparent">Distribuidores</h2>
+          <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-white italic uppercase bg-gradient-to-r from-blue-400 to-indigo-500 bg-clip-text text-transparent">Distribuidores</h2>
           <p className="text-slate-500 font-bold uppercase text-[10px] tracking-[0.2em]">Gestión de Socios y Grupos de WhatsApp</p>
         </div>
         <button 

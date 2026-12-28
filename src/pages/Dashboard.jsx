@@ -945,7 +945,7 @@ export default function Dashboard() {
               </div>
               {/* BARRA DE RENOVAR COMBO */}
               {selectedExpiries.length > 0 && (
-                <div className="flex items-center justify-between bg-slate-900/80 backdrop-blur-xl border border-indigo-500/30 p-5 rounded-[30px] animate-in fade-in slide-in-from-top-2 shadow-2xl">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-900/80 backdrop-blur-xl border border-indigo-500/30 p-5 rounded-[30px] animate-in fade-in slide-in-from-top-2 shadow-2xl">
                   <div className="flex flex-col shrink-0">
                     <span className={`text-[11px] font-black uppercase tracking-[0.2em] transition-colors ml-2 ${selectionStatus.isValid ? 'text-indigo-400' : 'text-amber-500'}`}>
                       {selectedExpiries.length} {selectionStatus.isValid ? 'Seleccionados' : 'Incompatibles'}
@@ -956,7 +956,7 @@ export default function Dashboard() {
                     {selectionStatus.isValid ? (
                       <button 
                         onClick={() => { handleOpenBulkRenovate(selectedExpiries); setSelectedExpiries([]); }}
-                        className="flex items-center gap-3 px-8 py-4 bg-indigo-600 text-white text-[10px] font-black uppercase rounded-2xl hover:bg-indigo-500 transition-all shadow-xl shadow-indigo-600/20 active:scale-95 whitespace-nowrap"
+                        className="flex items-center gap-3 px-5 sm:px-8 py-4 whitespace-nowrap bg-indigo-600 text-white text-[10px] font-black uppercase rounded-2xl hover:bg-indigo-500 transition-all shadow-xl shadow-indigo-600/20 active:scale-95 whitespace-nowrap"
                       >
                         <RefreshCw size={16} /> Renovar Combo
                       </button>
@@ -965,7 +965,7 @@ export default function Dashboard() {
                         <ShoppingCart size={14} className="opacity-60" /> {selectionStatus.details}
                       </div>
                     )}
-                    <button onClick={() => setSelectedExpiries([])} className="px-8 py-4 bg-slate-800 text-slate-400 text-[10px] font-black uppercase rounded-2xl hover:bg-slate-700 transition-all active:scale-95">
+                    <button onClick={() => setSelectedExpiries([])} className="px-5 sm:px-8 py-4 bg-slate-800 text-slate-400 text-[10px] font-black uppercase rounded-2xl hover:bg-slate-700 transition-all active:scale-95">
                       Cancelar
                     </button>
                   </div>
@@ -1283,7 +1283,7 @@ export default function Dashboard() {
               <div className="flex gap-6 pt-10 mt-auto">
                 <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 py-5 bg-slate-800 hover:bg-slate-700 text-slate-400 font-black rounded-3xl transition-all uppercase text-[10px] tracking-widest">Descartar</button>
                 <button type="submit" disabled={loading} className="flex-1 py-5 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-3xl shadow-xl transition-all uppercase text-[10px] tracking-widest">
-                  {loading ? 'Procesando...' : 'Finalizar Registro'}
+                  {loading ? 'Guardando...' : 'Guardar'}
                 </button>
               </div>
             </form>
