@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { usePageReady } from '../utils/pageReady';
 import { db } from '../firebase';
 import { collection, addDoc, getDocs, updateDoc, deleteDoc, doc, query, orderBy } from 'firebase/firestore';
 import { Plus, Trash2, User, Phone, Edit3, X, Search, MessageCircle } from 'lucide-react';
@@ -6,6 +7,7 @@ import { Plus, Trash2, User, Phone, Edit3, X, Search, MessageCircle } from 'luci
 export default function Clients() {
   const [clients, setClients] = useState([]);
   const [loading, setLoading] = useState(true);
+  usePageReady(!loading);
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({

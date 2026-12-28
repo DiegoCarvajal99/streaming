@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { usePageReady } from '../utils/pageReady';
 import { collection, addDoc, getDocs, updateDoc, deleteDoc, deleteField, doc } from 'firebase/firestore';
 import { db } from '../firebase';
 import PriceImageGenerator from '../components/PriceImageGenerator';
@@ -16,6 +17,8 @@ const EMPTY_FORM = {
 export default function Platforms() {
   const [platforms, setPlatforms] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  usePageReady(loaded);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
   const [editingPlatform, setEditingPlatform] = useState(null);
@@ -53,7 +56,7 @@ export default function Platforms() {
     setPlatforms(normalizePlatforms(data));
   };
 
-  useEffect(() => { fetchPlatforms(); }, []);
+  useEffect(() => { fetchPlatforms().catch(console.error).finally(() => setLoaded(true)); }, []);
 
   const legacyPlatforms = platforms.filter(p => p.legacy);
 

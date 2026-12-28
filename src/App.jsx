@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Link, Navigate, useLocation } from 'react-router-dom';
 import { LayoutDashboard, Tv, Receipt, Menu, X, Users as UsersIcon, LogOut, ShieldCheck, User, Trophy, Percent } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { PageReadyContext } from './utils/pageReady';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 
@@ -14,22 +15,35 @@ import Contests from './pages/Contests';
 import Promo from './pages/Promo';
 import Login from './pages/Login';
 
-// La pagina se monta de una vez (ya va cargando datos) y se muestra cuando termina el circulo
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// La pagina se monta de una vez (ya va cargando) y se muestra cuando tiene sus datos e imagenes
 function PageLoader({ children }) {
   const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setReady(true), 400);
-    return () => clearTimeout(t);
-  }, []);
+  const [minimum] = useState(() => sleep(400));
+  const box = useRef(null);
+  const waiting = useRef(false);
+
+  const done = useCallback(async () => {
+    const images = Promise.all([...box.current.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
+    // una imagen que no responda no puede dejar el circulo para siempre
+    await Promise.all([minimum, Promise.race([images, sleep(8000)])]);
+    setReady(true);
+  }, [minimum]);
+  const [page] = useState(() => ({ wait: () => { waiting.current = true; }, done }));
+
+  // rutas sin datos (login, ruta desconocida)
+  useEffect(() => { if (!waiting.current) done(); }, [done]);
+
   return (
-    <>
+    <PageReadyContext.Provider value={page}>
       {!ready && (
         <div role="status" aria-label="Cargando" className="absolute inset-x-0 top-[40vh] flex justify-center">
           <div className="w-12 h-12 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
         </div>
       )}
-      <div className={ready ? 'page-in' : 'invisible'}>{children}</div>
-    </>
+      <div ref={box} className={ready ? 'page-in' : 'invisible'}>{children}</div>
+    </PageReadyContext.Provider>
   );
 }
 

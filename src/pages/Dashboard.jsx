@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { usePageReady } from '../utils/pageReady';
 import { collection, getDocs, addDoc, updateDoc, doc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { 
@@ -59,6 +60,7 @@ export default function Dashboard() {
   });
 
   const [loading, setLoading] = useState(true);
+  usePageReady(!loading);
   const [segmentFilter, setSegmentFilter] = useState('Todos');
   const [monthFilter, setMonthFilter] = useState(dayjs().format('MMMM').toLowerCase());
   const [platforms, setPlatforms] = useState([]);

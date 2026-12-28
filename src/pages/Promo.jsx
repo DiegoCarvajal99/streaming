@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { usePageReady } from '../utils/pageReady';
 import { collection, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import DatePicker from '../components/DatePicker';
@@ -17,6 +18,7 @@ export default function Promo() {
   const [names, setNames] = useState([]);
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
+  usePageReady(!!form || !!message);
 
   useEffect(() => {
     (async () => {

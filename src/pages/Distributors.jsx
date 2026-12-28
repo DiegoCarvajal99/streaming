@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { usePageReady } from '../utils/pageReady';
 import { db } from '../firebase';
 import { collection, addDoc, getDocs, updateDoc, deleteDoc, doc } from 'firebase/firestore';
 import { Plus, Trash2, Users, ExternalLink, Activity, Edit3, CheckCircle2, XCircle, MessageCircle, X } from 'lucide-react';
@@ -6,6 +7,7 @@ import { Plus, Trash2, Users, ExternalLink, Activity, Edit3, CheckCircle2, XCirc
 export default function Distributors() {
   const [distribuidors, setDistribuidors] = useState([]);
   const [loading, setLoading] = useState(true);
+  usePageReady(!loading);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({
     nombre: '',

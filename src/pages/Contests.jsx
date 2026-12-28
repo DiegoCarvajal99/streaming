@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { usePageReady } from '../utils/pageReady';
 import { collection, addDoc, getDocs, getDoc, setDoc, updateDoc, deleteDoc, deleteField, doc } from 'firebase/firestore';
 import { db } from '../firebase';
 import dayjs from 'dayjs';
@@ -22,6 +23,7 @@ export default function Contests() {
   const [sales, setSales] = useState([]);
   const [platforms, setPlatforms] = useState([]);
   const [loading, setLoading] = useState(true);
+  usePageReady(!loading);
   const [now, setNow] = useState(dayjs());
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState(EMPTY_FORM);

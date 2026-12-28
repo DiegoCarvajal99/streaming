@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { usePageReady } from '../utils/pageReady';
 import { collection, addDoc, getDocs, updateDoc, doc, deleteDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { 
@@ -19,7 +20,8 @@ dayjs.locale('es');
 export default function Sales() {
   const [sales, setSales] = useState([]);
   const [platforms, setPlatforms] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  usePageReady(!loading);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isGarantiaOpen, setIsGarantiaOpen] = useState(false);
@@ -256,8 +258,7 @@ export default function Sales() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const sSnap = await getDocs(collection(db, 'ventas'));
-      const pSnap = await getDocs(collection(db, 'plataformas'));
+      const [sSnap, pSnap, dSnap, cSnap] = await Promise.all(['ventas', 'plataformas', 'distribuidores', 'clientes'].map((n) => getDocs(collection(db, n))));
       
       const salesData = sSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       
@@ -293,10 +294,8 @@ export default function Sales() {
       setSales(salesData);
       setPlatforms(normalizePlatforms(pSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }))));
       
-      const dSnap = await getDocs(collection(db, 'distribuidores'));
       setDistribuidores(dSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })).filter(d => d.activo));
 
-      const cSnap = await getDocs(collection(db, 'clientes'));
       setClients(cSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     } catch (error) { console.error(error); } finally { setLoading(false); }
   };
